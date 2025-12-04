@@ -89,10 +89,36 @@ class SimpleGazeTracker:
         x = np.dot(features, self.calibration_model['x_coeffs'])
         y = np.dot(features, self.calibration_model['y_coeffs'])
         
-        x = np.clip(x, 0, self.screen_width - 1)
-        y = np.clip(y, 0, self.screen_height - 1)
+        # Don't clip - allow gaze to go outside screen for off-screen detection
+        # x = np.clip(x, 0, self.screen_width - 1)
+        # y = np.clip(y, 0, self.screen_height - 1)
         
         return int(x), int(y)
+    
+    def is_looking_at_screen(self, pitch, yaw, gaze_point=None):
+        """Detect if user is looking at screen or away"""
+        # If calibrated and we have a gaze point, prioritize that
+        if gaze_point:
+            x, y = gaze_point
+            margin = 250  # Allow generous margin outside screen
+            
+            # If gaze point is within bounds, user IS looking at screen
+            # regardless of angles (angles can be misleading)
+            if -margin <= x <= self.screen_width + margin and -margin <= y <= self.screen_height + margin:
+                return True, "On-screen"
+            
+            # Gaze point is way outside screen
+            if x < -margin or x > self.screen_width + margin:
+                return False, "Looking left/right of screen"
+            if y < -margin or y > self.screen_height + margin:
+                return False, "Looking above/below screen"
+        
+        # No gaze point available, use angle-based detection
+        # Only for extreme cases when not calibrated
+        if abs(pitch) > 40 or abs(yaw) > 50:
+            return False, "Looking away (extreme angle)"
+        
+        return True, "On-screen"
     
     def save_calibration(self, calibration_data):
         """Compute and save calibration model from collected points"""
@@ -280,6 +306,8 @@ def main():
     
     frame_count = 0
     last_gaze_point = None
+    is_on_screen = True
+    off_screen_reason = ""
     
     try:
         while True:
@@ -312,11 +340,18 @@ def main():
                         gaze_point = tracker.map_to_screen(pitch, yaw)
                         if gaze_point:
                             last_gaze_point = gaze_point
+                            
+                            # Check if looking at screen
+                            is_on_screen, off_screen_reason = tracker.is_looking_at_screen(pitch, yaw, gaze_point)
+                            
                             cv2.putText(frame, f"Screen: ({gaze_point[0]}, {gaze_point[1]})",
                                        (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
                             
                             # Draw gaze indicator on webcam
                             cv2.circle(frame, (img_w // 2, img_h // 2), 5, (0, 255, 0), -1)
+                    else:
+                        # Not calibrated, check only angles
+                        is_on_screen, off_screen_reason = tracker.is_looking_at_screen(pitch, yaw)
                     
                     # Draw iris points
                     for idx in LEFT_IRIS + RIGHT_IRIS:
@@ -324,11 +359,24 @@ def main():
                         x, y = int(lm.x * img_w), int(lm.y * img_h)
                         cv2.circle(frame, (x, y), 1, (0, 255, 0), -1)
             
-            # Status
+            # Status display
             status = "CALIBRATED" if tracker.is_calibrated else "NOT CALIBRATED"
             color = (0, 255, 0) if tracker.is_calibrated else (0, 100, 255)
-            cv2.putText(frame, status, (10, img_h - 10),
+            cv2.putText(frame, status, (10, img_h - 40),
                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
+            
+            # Off-screen detection indicator
+            if tracker.is_calibrated:
+                if not is_on_screen:
+                    # Show big warning when looking away
+                    cv2.rectangle(frame, (0, 0), (img_w, 80), (0, 0, 100), -1)
+                    cv2.putText(frame, "LOOKING AWAY FROM SCREEN", (10, 30),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+                    cv2.putText(frame, off_screen_reason, (10, 60),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 100, 255), 2)
+                else:
+                    cv2.putText(frame, "Looking at screen", (10, img_h - 10),
+                               cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
             
             # Show gaze visualization if enabled
             if show_gaze_viz and tracker.is_calibrated:
@@ -349,22 +397,39 @@ def main():
                 # Draw gaze cursor
                 if last_gaze_point:
                     x, y = last_gaze_point
-                    # Outer glow
-                    cv2.circle(viz_canvas, (x, y), 40, (0, 150, 255), 2)
-                    cv2.circle(viz_canvas, (x, y), 30, (0, 200, 255), 2)
-                    # Main cursor
-                    cv2.circle(viz_canvas, (x, y), 20, (0, 255, 0), 3)
-                    cv2.circle(viz_canvas, (x, y), 10, (0, 255, 100), -1)
-                    # Center dot
-                    cv2.circle(viz_canvas, (x, y), 3, (255, 255, 255), -1)
-                    # Crosshair
-                    cv2.line(viz_canvas, (x-25, y), (x-15, y), (0, 255, 0), 2)
-                    cv2.line(viz_canvas, (x+15, y), (x+25, y), (0, 255, 0), 2)
-                    cv2.line(viz_canvas, (x, y-25), (x, y-15), (0, 255, 0), 2)
-                    cv2.line(viz_canvas, (x, y+15), (x, y+25), (0, 255, 0), 2)
-                    # Coordinates
-                    cv2.putText(viz_canvas, f"Gaze: ({x}, {y})", (x+35, y-10),
-                               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                    
+                    # Only draw if within reasonable bounds (for visualization)
+                    viz_margin = 500  # Don't draw if too far outside
+                    if -viz_margin <= x <= tracker.screen_width + viz_margin and -viz_margin <= y <= tracker.screen_height + viz_margin:
+                        # Change color based on on-screen status
+                        cursor_color = (0, 255, 0) if is_on_screen else (0, 0, 255)
+                        glow_color = (0, 200, 255) if is_on_screen else (0, 0, 200)
+                        
+                        # Outer glow
+                        cv2.circle(viz_canvas, (x, y), 40, glow_color, 2)
+                        cv2.circle(viz_canvas, (x, y), 30, glow_color, 2)
+                        # Main cursor
+                        cv2.circle(viz_canvas, (x, y), 20, cursor_color, 3)
+                        cv2.circle(viz_canvas, (x, y), 10, cursor_color, -1)
+                        # Center dot
+                        cv2.circle(viz_canvas, (x, y), 3, (255, 255, 255), -1)
+                        # Crosshair
+                        cv2.line(viz_canvas, (x-25, y), (x-15, y), cursor_color, 2)
+                        cv2.line(viz_canvas, (x+15, y), (x+25, y), cursor_color, 2)
+                        cv2.line(viz_canvas, (x, y-25), (x, y-15), cursor_color, 2)
+                        cv2.line(viz_canvas, (x, y+15), (x, y+25), cursor_color, 2)
+                        # Coordinates
+                        cv2.putText(viz_canvas, f"Gaze: ({x}, {y})", (x+35, y-10),
+                                   cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                        
+                        # Off-screen warning on viz window
+                        if not is_on_screen:
+                            cv2.rectangle(viz_canvas, (0, tracker.screen_height - 100), 
+                                         (500, tracker.screen_height), (0, 0, 100), -1)
+                            cv2.putText(viz_canvas, "⚠ LOOKING AWAY", (20, tracker.screen_height - 60),
+                                       cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 255), 3)
+                            cv2.putText(viz_canvas, off_screen_reason, (20, tracker.screen_height - 20),
+                                       cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 100, 255), 2)
                 else:
                     # No gaze point
                     text = "Looking..."

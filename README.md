@@ -31,13 +31,15 @@ python eye_tracker_new.py
 - ✅ **9-Point Calibration**: Maps gaze angles to screen coordinates
 - ✅ **Screen Coordinate Mapping**: Polynomial regression for accurate tracking
 - ✅ **Gaze Visualization**: Real-time cursor showing where you're looking
+- ✅ **Off-Screen Detection**: Detects when user looks away from screen
 - ✅ **Performance Optimized**: Frame skipping, efficient processing
 
 ### What's New in `eye_tracker_new.py`
 - 🚀 **Stable & Reliable** - No freezing issues
-- 🎯 **Simple Architecture** - Clean, maintainable code (300 lines vs 738)
+- 🎯 **Simple Architecture** - Clean, maintainable code (300+ lines vs 738)
 - 🪟 **Single Window Design** - No conflicting windows
 - 📊 **Optional Gaze Viz** - Toggle with 'v' to see where you're looking
+- 🔴 **Off-Screen Detection** - Alerts when looking away from screen
 - ⚡ **Better Performance** - Optimized MediaPipe settings, frame skipping
 
 ---
@@ -105,7 +107,26 @@ Press **'v'** to see where you're looking:
 - Watch cursor movement
 - Verify it matches your gaze
 
-### 4. Normal Operation
+### 4. Off-Screen Detection
+
+The system automatically detects when you look away from the screen:
+
+**When looking at screen:**
+- Green text at bottom: "Looking at screen"
+- Green cursor in visualization
+
+**When looking away:**
+- Red banner at top: "LOOKING AWAY FROM SCREEN"
+- Reason displayed (e.g., "Looking left/right", "extreme angle")
+- Red cursor in visualization
+- Gaze coordinates go outside screen bounds
+
+**Detection method:**
+- Prioritizes actual gaze position (when calibrated)
+- Only triggers when gaze goes 250+ pixels outside screen
+- Fallback to angle detection when not calibrated
+
+### 5. Normal Operation
 
 After calibration:
 - Green text: Pitch/Yaw angles
