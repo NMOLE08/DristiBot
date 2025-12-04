@@ -1,298 +1,256 @@
 # 3D Eye-Tracking System (DristiBot)
 
-Real-time eye-tracking system using MediaPipe Face Mesh for iris detection, 3D gaze vector calculation, and calibrated screen coordinate mapping.
+Real-time eye-tracking system using MediaPipe Face Mesh for iris detection, 3D gaze vector calculation, and calibrated screen coordinate mapping with ADHD learning integration.
 
-## ✨ NEW: Clean Eye Tracker (`eye_tracker_new.py`)
+## ✨ Features
 
-We've created a **brand new, optimized implementation** that's stable, performant, and easy to use!
-
-### Quick Start
-
-```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Run the new tracker
-python eye_tracker_new.py
-```
-
-**Controls:**
-- `c` - Calibrate (9-point grid)
-- `v` - Toggle gaze visualization
-- `q` - Quit
-
----
-
-## Features
-
-### Core Functionality
+### Eye Tracking Core
 - ✅ **MediaPipe Face Mesh Integration**: Refined iris landmark tracking (points 468-477)
 - ✅ **3D Gaze Mathematics**: Calculates pitch/yaw angles from iris positions
 - ✅ **9-Point Calibration**: Maps gaze angles to screen coordinates
 - ✅ **Screen Coordinate Mapping**: Polynomial regression for accurate tracking
 - ✅ **Gaze Visualization**: Real-time cursor showing where you're looking
 - ✅ **Off-Screen Detection**: Detects when user looks away from screen
-- ✅ **Performance Optimized**: Frame skipping, efficient processing
 
-### What's New in `eye_tracker_new.py`
-- 🚀 **Stable & Reliable** - No freezing issues
-- 🎯 **Simple Architecture** - Clean, maintainable code (300+ lines vs 738)
-- 🪟 **Single Window Design** - No conflicting windows
-- 📊 **Optional Gaze Viz** - Toggle with 'v' to see where you're looking
-- 🔴 **Off-Screen Detection** - Alerts when looking away from screen
-- ⚡ **Better Performance** - Optimized MediaPipe settings, frame skipping
+### ADHD Learning Integration
+- 🎯 **Smart Refocus Alerts**: Popup appears after 20 seconds of looking away
+- 🔄 **Real-Time Monitoring**: Server-Sent Events (SSE) for instant alerts
+- 🎨 **Seamless Integration**: Matches ADHD page design with blue theme
+- 📊 **Background Processing**: Non-intrusive alert system
+
+---
+
+## Quick Start
+
+### 1. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Calibrate Eye Tracker (First Time Only)
+```bash
+python eye_tracker_new.py
+```
+- Press `c` to calibrate (9-point grid)
+- Press `q` to quit after calibration
+
+### 3. Run ADHD Integration
+```bash
+python start_eye_tracking_adhd.py
+```
+
+### 4. Open ADHD Learning Page
+Open in your browser (not Live Server):
+```
+file:///d:/eye-tracking/Frontend/Html/ADHD.html
+```
+
+---
+
+## How It Works
+
+### System Architecture
+
+```
+┌─────────────────────┐
+│  Eye Tracker        │
+│  (off_screen_alert) │
+└──────────┬──────────┘
+           │ Detects 20+ sec off-screen
+           ↓
+┌─────────────────────┐
+│  Flask Backend      │
+│  (alert_backend)    │
+└──────────┬──────────┘
+           │ Server-Sent Events (SSE)
+           ↓
+┌─────────────────────┐
+│  ADHD Frontend      │
+│  (Browser)          │
+└─────────────────────┘
+     Shows refocus popup
+```
+
+### What Happens
+1. **Eye tracker** monitors your gaze continuously
+2. **When you look away >20 seconds**, alert triggers
+3. **Flask backend** receives alert via HTTP POST
+4. **Browser** receives alert via Server-Sent Events
+5. **Refocus popup** appears with motivational message
+6. **Popup auto-dismisses** after 5 seconds
+
+---
+
+## File Structure
+
+```
+d:/eye-tracking/
+├── Frontend/
+│   ├── Html/
+│   │   └── ADHD.html          # Learning page with eye tracking
+│   ├── Css/
+│   │   └── ADHD.css           # Styles (includes refocus popup)
+│   ├── JS/
+│   │   └── ADHD.js            # Logic (includes SSE listener)
+│   └── assests/               # Images, audio files
+│
+├── Eye Tracker Core Files
+│   ├── eye_tracker_new.py     # Main eye tracker (stable version)
+│   ├── eye_tracker.py         # Original (legacy - has issues)
+│   └── eye_tracker_minimal.py # Minimal test version
+│
+├── ADHD Integration Files
+│   ├── start_eye_tracking_adhd.py  # Launcher (starts all)
+│   ├── alert_backend.py            # Flask SSE server
+│   └── off_screen_alert.py         # Alert detector
+│
+├── Documentation
+│   ├── README.md                   # This file
+│   ├── INTEGRATION_GUIDE.md        # Integration setup
+│   ├── GAZE_VIZ_GUIDE.md          # Gaze visualization
+│   ├── OFF_SCREEN_DETECTION.md    # Off-screen detection
+│   └── OFF_SCREEN_ALERT_GUIDE.md  # Alert system guide
+│
+├── Configuration
+│   ├── requirements.txt            # Python dependencies
+│   ├── calibration_simple.json     # Calibration data
+│   └── off_screen_alerts.log       # Alert history
+```
+
+---
+
+## Controls
+
+### Eye Tracker (`eye_tracker_new.py`)
+- `c` - Start calibration (9-point grid)
+- `v` - Toggle gaze visualization window
+- `q` - Quit
+
+### ADHD Integration (`start_eye_tracking_adhd.py`)
+- **Ctrl+C** - Stop all processes
+- Runs automatically in background
 
 ---
 
 ## Requirements
 
-- Python 3.8+
-- Webcam (built-in or external)
-- Windows/Linux/Mac
-
-## Installation
-
-```bash
-cd eye-tracking
-pip install -r requirements.txt
-```
-
-**Dependencies:**
-- `mediapipe>=0.10.0` - Face mesh and iris detection
-- `opencv-python>=4.8.0` - Video capture and display
-- `numpy>=1.24.0` - Mathematical operations
-
----
-
-## Usage Guide
-
-### 1. First Run
-
-```bash
-python eye_tracker_new.py
-```
-
-You'll see:
-- Webcam feed with iris tracking
-- Status: "NOT CALIBRATED"
-- Gaze angles displayed
-
-### 2. Calibration (Required)
-
-Press **'c'** to calibrate:
-
-1. **9 red targets** will appear one by one
-2. **Look directly at each target**
-3. **Press SPACE** when focused on target
-4. System collects 30 samples automatically
-5. Calibration saved to `calibration_simple.json`
-
-**Tips:**
-- Sit 50-70cm from screen
-- Keep head still
-- Ensure good lighting
-- Look at target center
-
-### 3. Gaze Visualization
-
-Press **'v'** to see where you're looking:
-
-- Second window shows screen representation
-- Green glowing cursor follows your gaze
-- Grid lines for reference
-- Coordinates displayed
-
-**Test accuracy:**
-- Look at screen corners
-- Watch cursor movement
-- Verify it matches your gaze
-
-### 4. Off-Screen Detection
-
-The system automatically detects when you look away from the screen:
-
-**When looking at screen:**
-- Green text at bottom: "Looking at screen"
-- Green cursor in visualization
-
-**When looking away:**
-- Red banner at top: "LOOKING AWAY FROM SCREEN"
-- Reason displayed (e.g., "Looking left/right", "extreme angle")
-- Red cursor in visualization
-- Gaze coordinates go outside screen bounds
-
-**Detection method:**
-- Prioritizes actual gaze position (when calibrated)
-- Only triggers when gaze goes 250+ pixels outside screen
-- Fallback to angle detection when not calibrated
-
-### 5. Normal Operation
-
-After calibration:
-- Green text: Pitch/Yaw angles
-- Yellow text: Screen coordinates (x, y)
-- Green dots: Detected iris landmarks
-- Status: "CALIBRATED" in green
-
----
-
-## Files
-
-### Main Files
-- **`eye_tracker_new.py`** - New stable implementation (recommended)
-- **`eye_tracker.py`** - Original version (legacy)
-- `calibration_simple.json` - Calibration data for new tracker
-- `requirements.txt` - Python dependencies
-
-### Diagnostic Files
-- `eye_tracker_minimal.py` - Minimal test version
-- `test_camera_simple.py` - Camera diagnostic
-- `DEBUG_GUIDE.md` - Debugging instructions
-- `GAZE_VIZ_GUIDE.md` - Visualization guide
-
----
-
-## Technical Details
-
-### Gaze Calculation Pipeline
-
-```
-1. Face Detection (MediaPipe)
-   ↓
-2. Extract Iris Landmarks (5 points per eye)
-   ↓
-3. Calculate Iris Center (mean of 5 points)
-   ↓
-4. Get Eye Reference (mean of corners)
-   ↓
-5. Compute Gaze Vector (iris - reference)
-   ↓
-6. Convert to Angles (pitch/yaw)
-   ↓
-7. Map to Screen (if calibrated)
-```
-
-### Calibration Model
-
-- **Type**: 2nd order polynomial regression
-- **Input**: (pitch, yaw, pitch², yaw², pitch·yaw)
-- **Output**: (screen_x, screen_y)
-- **Training**: 9 known gaze → screen mappings
-- **Storage**: JSON file for persistence
-
-### MediaPipe Landmarks
-
-- **Left Iris**: 468-472
-- **Right Iris**: 473-477
-- **Left Eye Corners**: 33 (outer), 133 (inner)
-- **Right Eye Corners**: 362 (inner), 263 (outer)
-
-### Performance Optimizations
-
-- ✅ Frame skipping (process every 2nd frame)
-- ✅ DirectShow camera backend (Windows)
-- ✅ Reduced camera buffer
-- ✅ Lower MediaPipe confidence thresholds (0.3)
-- ✅ Minimal console output
+- **Python**: 3.8+
+- **Webcam**: Built-in or external
+- **Browser**: Chrome, Firefox, Edge (not IE)
+- **Dependencies**: See `requirements.txt`
+  - mediapipe>=0.10.0
+  - opencv-python>=4.8.0
+  - numpy>=1.24.0
+  - flask>=2.3.0
+  - flask-cors>=4.0.0
+  - requests>=2.31.0
 
 ---
 
 ## Troubleshooting
 
-### No Face Detected
-- Ensure good lighting on face
-- Face camera directly
-- Check webcam is working
+### Page Keeps Refreshing
+- **Don't use Live Server** extension
+- Use `file://` URL directly, not `http://localhost:5500/`
+- Open: `file:///d:/eye-tracking/Frontend/Html/ADHD.html`
 
-### Poor Tracking Accuracy
-- Press 'c' to recalibrate
-- Maintain same distance/posture as calibration
-- Check lighting conditions
+### Eye Tracker Not Connecting
+- Check if calibration exists: `calibration_simple.json`
+- Run `python eye_tracker_new.py` and press `c` to calibrate first
+- Restart `python start_eye_tracking_adhd.py`
 
-### Window Freezes (Old Version)
-- Use `eye_tracker_new.py` instead
-- Old version has known issues
+### Popup Not Appearing
+1. Check browser console (F12) for errors
+2. Check "✓ Connected to eye tracker alert system" message
+3. Ensure you look away for full 20+ seconds
+4. Check terminal - eye tracker should be running
 
-### Webcam Not Opening
-- Close other apps using camera
-- Try different camera index: `cv2.VideoCapture(1)`
+### "Cannot open webcam" Error
+- Close other apps using webcam (Zoom, Teams, etc.)
+- Check webcam permissions
+- Try different camera index in code
 
 ---
 
-## Output Examples
+## Configuration
 
-### Console Output
+### Change Alert Threshold
+Edit `off_screen_alert.py` line 245:
+```python
+alert_system = OffScreenAlertSystem(alert_threshold_seconds=30)  # 30 sec instead of 20
 ```
-Pitch: 5.3deg  Yaw: -2.1deg
-Screen: (768, 412)
+
+### Change Popup Duration
+Edit `Frontend/JS/ADHD.js` line 669:
+```javascript
+setTimeout(() => {
+    hideRefocusPopup();
+}, 10000);  // 10 seconds instead of 5
 ```
 
-### Gaze Visualization
-- Dark canvas with grid
-- Green glowing cursor at gaze point
-- Crosshair for precision
-- Real-time coordinates
+### Customize Popup Message
+Edit `Frontend/Html/ADHD.html` line 50:
+```html
+<p class="refocus-message">
+    Your custom message here!
+</p>
+```
 
 ---
 
-## Architecture Comparison
+## Technical Details
 
-| Feature | `eye_tracker.py` (old) | `eye_tracker_new.py` (new) |
-|---------|----------------------|--------------------------|
-| Lines of code | 738 | 300 |
-| Windows | 2-3 | 1 (+1 optional viz) |
-| Stability | Freezes | Stable |
-| Console output | Heavy | Minimal |
-| Architecture | Complex | Simple |
-| Performance | Variable | Optimized |
+### Eye Tracking Algorithm
+1. **Face Detection**: MediaPipe Face Mesh detects face and iris landmarks
+2. **Iris Tracking**: Extracts iris center points (468-477)
+3. **Gaze Calculation**: Computes pitch/yaw from iris position relative to eye corners
+4. **Calibration**: 9-point calibration creates polynomial mapping model
+5. **Screen Mapping**: Maps gaze angles to screen coordinates (x, y)
 
----
-
-## Future Enhancements
-
-Planned features:
-- [ ] Multi-monitor support
-- [ ] Head pose compensation
-- [ ] Blink detection
-- [ ] Fixation detection
-- [ ] Saccade analysis
-- [ ] CSV data logging
-- [ ] Multiple calibration profiles
+### Off-Screen Detection Logic
+- **Priority 1**: Gaze point location (most accurate when calibrated)
+- **Priority 2**: Head angle (pitch/yaw) as fallback
+- **Thresholds**: 
+  - Margin: 250px outside screen bounds
+  - Pitch: >40° (up/down)
+  - Yaw: >50° (left/right)
 
 ---
 
-## Contributing
+## Development
 
-Part of **DristiBot** project: https://github.com/NMOLE08/DristiBot
+### Project History
+- **v1.0**: Original `eye_tracker.py` - had freezing issues
+- **v2.0**: Rebuilt as `eye_tracker_new.py` - stable, clean architecture
+- **v2.1**: Added gaze visualization feature
+- **v2.2**: Added off-screen detection
+- **v3.0**: ADHD learning integration with Flask backend
 
----
-
-## Citation
-
-This project uses:
-- [MediaPipe](https://google.github.io/mediapipe/) by Google
-- [OpenCV](https://opencv.org/)
-- [NumPy](https://numpy.org/)
+### Contributors
+- Eye tracking core development
+- ADHD frontend integration
+- Flask SSE backend
 
 ---
 
 ## License
 
-MIT License - Feel free to use and modify for your projects.
+This project is for educational purposes.
 
 ---
 
-## Version History
+## Support
 
-### v2.0 (Current) - `eye_tracker_new.py`
-- Complete rewrite from scratch
-- Fixed window freezing issues
-- Simplified architecture
-- Added gaze visualization
-- Performance optimizations
+For issues or questions:
+1. Check the documentation in the `*.md` files
+2. Review the integration guide: `INTEGRATION_GUIDE.md`
+3. Check browser console for errors (F12)
+4. Check terminal output for Python errors
 
-### v1.0 - `eye_tracker.py`
-- Initial implementation
-- Basic eye tracking
-- Calibration system
-- (Known issues: window freezing)
+---
+
+## Acknowledgments
+
+- **MediaPipe**: Google's ML solution for face mesh detection
+- **OpenCV**: Computer vision library
+- **Flask**: Lightweight web framework for backend

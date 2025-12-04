@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Page - No Reload</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            background: linear-gradient(180deg, #EAF6FD 0%, #A1D3ED 100%);
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #2283B7;
+        }
+
+        .status {
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .success {
+            border-left: 5px solid green;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Test Page - Minimal HTML</h1>
+    <div class="status success">
+        <h2>✓ Page Loaded Successfully</h2>
+        <p>If you're seeing this and the page is NOT reloading, then the issue is in your main ADHD.html or ADHD.js
+            files.</p>
+        <p><strong>Time loaded:</strong> <span id="time"></span></p>
+    </div>
+
+    <h2>Next Steps:</h2>
+    <ol>
+        <li>If this page is stable (no reloading), the main ADHD page has an issue</li>
+        <li>Check if you're using "Live Server" extension - disable it</li>
+        <li>See instructions below to capture console errors</li>
+    </ol>
+
+    <script>
+        document.getElementById('time').textContent = new Date().toLocaleTimeString();
+        console.log('Test page loaded at:', new Date().toLocaleTimeString());
+        console.log('No auto-reload issues on this minimal page');
+    </script>
+</body>
+
+</html>
