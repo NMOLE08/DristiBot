@@ -1,0 +1,479 @@
+/* ============================================
+   ACCESSIBLE BLIND LANDING PAGE - CSS
+   Drishtikosh Voice Assistant
+   ============================================ */
+
+/* ============================================
+   CSS VARIABLES
+   ============================================ */
+:root {
+    font-size: 16px;
+
+    /* Spacing System */
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
+
+    /* Colors - Matching main landing page */
+    --color-primary: #3B93C2;
+    --color-primary-dark: #2d7aa8;
+    --color-text: #121212;
+    --color-white: #ffffff;
+    --gradient-bg: linear-gradient(180deg, #EAF6FD 61.54%, #A1D3ED 100%);
+
+    /* Waveform Colors */
+    --wave-color: #ACDEF2;
+    --wave-glow: rgba(172, 222, 242, 0.6);
+
+    /* Shadows */
+    --shadow-sm: 0px 2px 6px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0px 4px 15px rgba(0, 0, 0, 0.15);
+    --shadow-lg: 0px 6px 20px rgba(59, 147, 194, 0.4);
+
+    /* Touch Target */
+    --tap-size: 44px;
+}
+
+/* ============================================
+   GLOBAL RESETS
+   ============================================ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Martel Sans', sans-serif;
+    background: var(--gradient-bg);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--color-text);
+}
+
+/* Screen Reader Only */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+/* Accessibility: Focus Visible */
+*:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 4px;
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-lg) var(--space-xl);
+    position: relative;
+    z-index: 10;
+}
+
+.logo-container {
+    display: flex;
+    align-items: center;
+}
+
+.logo {
+    height: 3rem;
+    width: auto;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+@media (hover: hover) {
+    .logo:hover {
+        transform: scale(1.05);
+    }
+}
+
+/* Upload Button */
+.upload-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    min-height: var(--tap-size);
+    min-width: var(--tap-size);
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border: none;
+    border-radius: 30px;
+    font-family: 'Martel Sans', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-md);
+}
+
+@media (hover: hover) {
+    .upload-btn:hover {
+        background-color: var(--color-primary-dark);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lg);
+    }
+}
+
+.upload-btn:active {
+    transform: translateY(0);
+}
+
+.upload-btn svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+/* ============================================
+   MAIN CONTENT
+   ============================================ */
+.main-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(100vh - 6rem);
+    padding: var(--space-xl);
+}
+
+/* ============================================
+   VOICE INTERACTION AREA
+   ============================================ */
+.voice-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xl);
+    position: relative;
+}
+
+/* ============================================
+   CIRCULAR WAVEFORM ANIMATION
+   ============================================ */
+.waveform-container {
+    position: absolute;
+    width: 25rem;
+    height: 25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+}
+
+.waveform-container.active {
+    opacity: 1;
+}
+
+.waveform-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.wave {
+    fill: none;
+    stroke: var(--wave-color);
+    stroke-width: 2;
+    opacity: 0;
+    filter: drop-shadow(0 0 10px var(--wave-glow));
+}
+
+/* Siri-style Radial Wave Animation */
+@keyframes waveform-1 {
+
+    0%,
+    100% {
+        stroke-dasharray: 377;
+        stroke-dashoffset: 0;
+        opacity: 0.8;
+        stroke-width: 2;
+    }
+
+    25% {
+        stroke-dasharray: 200 177;
+        stroke-dashoffset: -50;
+        opacity: 1;
+        stroke-width: 3;
+    }
+
+    50% {
+        stroke-dasharray: 100 277;
+        stroke-dashoffset: -100;
+        opacity: 0.9;
+        stroke-width: 2.5;
+    }
+
+    75% {
+        stroke-dasharray: 150 227;
+        stroke-dashoffset: -150;
+        opacity: 1;
+        stroke-width: 3;
+    }
+}
+
+@keyframes waveform-2 {
+
+    0%,
+    100% {
+        stroke-dasharray: 440;
+        stroke-dashoffset: 0;
+        opacity: 0.6;
+        stroke-width: 2;
+    }
+
+    33% {
+        stroke-dasharray: 220 220;
+        stroke-dashoffset: -73;
+        opacity: 0.8;
+        stroke-width: 2.5;
+    }
+
+    66% {
+        stroke-dasharray: 150 290;
+        stroke-dashoffset: -146;
+        opacity: 0.7;
+        stroke-width: 2;
+    }
+}
+
+@keyframes waveform-3 {
+
+    0%,
+    100% {
+        stroke-dasharray: 503;
+        stroke-dashoffset: 0;
+        opacity: 0.5;
+        stroke-width: 1.5;
+    }
+
+    40% {
+        stroke-dasharray: 250 253;
+        stroke-dashoffset: -100;
+        opacity: 0.7;
+        stroke-width: 2;
+    }
+
+    80% {
+        stroke-dasharray: 180 323;
+        stroke-dashoffset: -200;
+        opacity: 0.6;
+        stroke-width: 1.8;
+    }
+}
+
+@keyframes waveform-4 {
+
+    0%,
+    100% {
+        stroke-dasharray: 565;
+        stroke-dashoffset: 0;
+        opacity: 0.4;
+        stroke-width: 1.5;
+    }
+
+    50% {
+        stroke-dasharray: 280 285;
+        stroke-dashoffset: -141;
+        opacity: 0.6;
+        stroke-width: 2;
+    }
+}
+
+/* Apply animations when active */
+.waveform-container.active .wave-1 {
+    animation: waveform-1 2s ease-in-out infinite;
+}
+
+.waveform-container.active .wave-2 {
+    animation: waveform-2 2.3s ease-in-out infinite;
+}
+
+.waveform-container.active .wave-3 {
+    animation: waveform-3 2.7s ease-in-out infinite;
+}
+
+.waveform-container.active .wave-4 {
+    animation: waveform-4 3s ease-in-out infinite;
+}
+
+/* ============================================
+   MICROPHONE BUTTON
+   ============================================ */
+.mic-btn {
+    position: relative;
+    z-index: 5;
+    width: 10rem;
+    height: 10rem;
+    border-radius: 50%;
+    border: none;
+    background: var(--color-white);
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-lg);
+}
+
+.mic-icon {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+}
+
+@media (hover: hover) {
+    .mic-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0px 8px 30px rgba(59, 147, 194, 0.5);
+    }
+
+    .mic-btn:hover .mic-icon {
+        transform: scale(1.1);
+    }
+}
+
+.mic-btn:active {
+    transform: scale(0.95);
+}
+
+/* Active state when listening */
+.mic-btn.active {
+    background: var(--color-primary);
+    box-shadow: 0px 0px 40px rgba(59, 147, 194, 0.8);
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        box-shadow: 0px 0px 40px rgba(59, 147, 194, 0.8);
+    }
+
+    50% {
+        box-shadow: 0px 0px 60px rgba(59, 147, 194, 1);
+    }
+}
+
+/* ============================================
+   STATUS TEXT
+   ============================================ */
+.status-text {
+    font-family: 'Martel Sans', sans-serif;
+    font-weight: 600;
+    font-size: clamp(1rem, 3vw, 1.5rem);
+    color: var(--color-text);
+    text-align: center;
+    margin-top: var(--space-xl);
+    text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.1);
+    max-width: 90vw;
+}
+
+/* ============================================
+   RESPONSIVE DESIGN
+   ============================================ */
+
+/* Mobile (< 475px) */
+@media (max-width: 475px) {
+    .header {
+        padding: var(--space-md);
+    }
+
+    .logo {
+        height: 2.5rem;
+    }
+
+    .upload-btn {
+        padding: var(--space-sm) var(--space-md);
+        font-size: 0.875rem;
+    }
+
+    .upload-btn span {
+        display: none;
+    }
+
+    .mic-btn {
+        width: 7rem;
+        height: 7rem;
+    }
+
+    .waveform-container {
+        width: 18rem;
+        height: 18rem;
+    }
+}
+
+/* Tablet (475px - 768px) */
+@media (min-width: 475px) and (max-width: 768px) {
+    .mic-btn {
+        width: 8rem;
+        height: 8rem;
+    }
+
+    .waveform-container {
+        width: 20rem;
+        height: 20rem;
+    }
+}
+
+/* Desktop (> 1024px) */
+@media (min-width: 1024px) {
+    .mic-btn {
+        width: 12rem;
+        height: 12rem;
+    }
+
+    .waveform-container {
+        width: 30rem;
+        height: 30rem;
+    }
+}
+
+/* ============================================
+   ACCESSIBILITY - REDUCED MOTION
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ============================================
+   HIGH CONTRAST MODE
+   ============================================ */
+@media (prefers-contrast: high) {
+
+    .upload-btn,
+    .mic-btn {
+        border: 2px solid var(--color-text);
+    }
+
+    .wave {
+        stroke-width: 3;
+    }
+}

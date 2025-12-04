@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drishtikosh - Voice Assistant for Blind Users</title>
+    <meta name="description" content="Accessible voice-based learning platform for blind users">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Martel+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../Css/Blind.css">
+</head>
+
+<body>
+    <!-- Screen Reader Announcements -->
+    <div id="sr-announcements" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Header -->
+    <header class="header" role="banner">
+        <div class="logo-container">
+            <img src="../assets/Dristikosh_logo.png" alt="Drishtikosh - Accessible Learning Platform" class="logo">
+        </div>
+
+        <button class="upload-btn" id="uploadBtn"
+            aria-label="Upload learning content. Press Enter or Space to select files." title="Upload Content">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true">
+                <path
+                    d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M17 8L12 3L7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <path d="M12 3V15" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+            </svg>
+            <span>Upload</span>
+        </button>
+        <input type="file" id="fileInput" class="file-input" accept=".pdf,.txt,.doc,.docx"
+            aria-label="File upload input" hidden>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content" role="main">
+        <!-- Voice Interaction Area -->
+        <div class="voice-container">
+            <!-- Circular Waveform Animation -->
+            <div class="waveform-container" id="waveformContainer" aria-hidden="true">
+                <svg class="waveform-svg" viewBox="0 0 200 200">
+                    <!-- Multiple circular waves -->
+                    <circle class="wave wave-1" cx="100" cy="100" r="60" />
+                    <circle class="wave wave-2" cx="100" cy="100" r="70" />
+                    <circle class="wave wave-3" cx="100" cy="100" r="80" />
+                    <circle class="wave wave-4" cx="100" cy="100" r="90" />
+                </svg>
+            </div>
+
+            <!-- Microphone Button -->
+            <button class="mic-btn" id="micBtn"
+                aria-label="Voice assistant. Press Space or Enter to start speaking. Currently inactive."
+                aria-pressed="false" title="Activate Voice Assistant">
+                <img src="../assets/Blind_mic.png" alt="" class="mic-icon" aria-hidden="true">
+                <span class="mic-status sr-only">Microphone inactive</span>
+            </button>
+
+            <!-- Status Text -->
+            <p class="status-text" id="statusText" aria-live="polite">
+                Press the microphone or Space key to start
+            </p>
+        </div>
+
+        <!-- Instructions for Screen Readers -->
+        <div class="instructions sr-only">
+            <h1>Welcome to Drishtikosh Voice Assistant</h1>
+            <p>This is an accessible voice-based learning platform designed for blind users.</p>
+            <h2>How to use:</h2>
+            <ul>
+                <li>Press Tab to navigate between the Upload button and Voice Assistant</li>
+                <li>Press Space or Enter on the Upload button to upload learning content</li>
+                <li>Press Space or Enter on the Voice Assistant to start speaking</li>
+                <li>The system will respond with voice feedback</li>
+            </ul>
+        </div>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="../JS/blind.js"></script>
+</body>
+
+</html>
