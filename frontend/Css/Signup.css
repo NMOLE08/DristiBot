@@ -1,0 +1,363 @@
+/* ============================================
+   Signup Page Styles
+   ============================================ */
+
+/* Root Variables */
+:root {
+    --primary-blue: #3B93C2;
+    --secondary-blue: #2283B7;
+    --light-blue: #DCF0FB;
+    --lightest-blue: #EAF6FD;
+    --gradient-bg: linear-gradient(180deg, #EAF6FD 61.54%, #A1D3ED 100%);
+    --shadow: 0px 4px 2px 0px #00000059;
+}
+
+/* Global Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Martel Sans', sans-serif;
+}
+
+body {
+    background: var(--gradient-bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 40px 20px;
+}
+
+/* ============================================
+   Header with Logo
+   ============================================ */
+.header {
+    position: absolute;
+    top: 40px;
+    left: 60px;
+}
+
+.logo {
+    height: 50px;
+    width: auto;
+}
+
+/* ============================================
+   Signup Container
+   ============================================ */
+.signup-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 60px;
+}
+
+.signup-box {
+    width: 889px;
+    background: var(--light-blue);
+    border-radius: 20px;
+    padding: 20px 60px;
+    box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* ============================================
+   Heading
+   ============================================ */
+.signup-heading {
+    font-family: 'Martel Sans', sans-serif;
+    font-weight: 800;
+    font-size: 40px;
+    line-height: 100%;
+    text-align: center;
+    color: var(--secondary-blue);
+    text-shadow: var(--shadow);
+    margin-bottom: 40px;
+}
+
+/* ============================================
+   Form Styles
+   ============================================ */
+.signup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.form-group {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.perception-group {
+    align-items: flex-start;
+}
+
+.form-label {
+    font-family: 'Martel Sans', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    line-height: 100%;
+    color: var(--secondary-blue);
+    min-width: 280px;
+    text-align: left;
+}
+
+.form-input,
+.form-select {
+    flex: 1;
+    background: var(--lightest-blue);
+    border: 2px solid var(--secondary-blue);
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-family: 'Martel Sans', sans-serif;
+    font-size: 16px;
+    color: #333;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.form-input::placeholder {
+    color: rgba(34, 131, 183, 0.4);
+    font-family: 'Martel Sans', sans-serif;
+}
+
+.form-input:focus,
+.form-select:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(59, 147, 194, 0.1);
+}
+
+/* ============================================
+   Dropdown Styles
+   ============================================ */
+.dropdown-container {
+    flex: 1;
+}
+
+.form-select {
+    width: 100%;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%232283B7' d='M1.41 0L6 4.58 10.59 0 12 1.41l-6 6-6-6z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 20px center;
+    padding-right: 50px;
+}
+
+.form-select option {
+    font-family: 'Martel Sans', sans-serif;
+    font-size: 18px;
+    padding: 10px;
+}
+
+/* ============================================
+   Submit Button
+   ============================================ */
+.signup-btn {
+    width: 288px;
+    height: 57px;
+    background: var(--secondary-blue);
+    border: none;
+    border-radius: 30px;
+    font-family: 'Martel Sans', sans-serif;
+    font-weight: 700;
+    font-size: 28px;
+    color: white;
+    cursor: pointer;
+    margin: 20px auto 0;
+    display: block;
+    transition: all 0.3s ease;
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.signup-btn:hover {
+    background: var(--primary-blue);
+    transform: translateY(-2px);
+    box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+.signup-btn:active {
+    transform: translateY(0);
+}
+
+/* ============================================
+   Responsive Design
+   ============================================ */
+@media (max-width: 1024px) {
+    .signup-box {
+        width: 90%;
+        max-width: 800px;
+        padding: 40px 50px;
+    }
+
+    .form-label {
+        font-size: 28px;
+        min-width: 240px;
+    }
+
+    .form-input,
+    .form-select {
+        font-size: 16px;
+    }
+
+    .signup-heading {
+        font-size: 36px;
+    }
+}
+
+@media (max-width: 768px) {
+    .header {
+        position: static;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .signup-container {
+        padding-top: 20px;
+    }
+
+    .signup-box {
+        padding: 30px 25px;
+    }
+
+    .form-group {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .form-label {
+        font-size: 24px;
+        min-width: auto;
+    }
+
+    .form-input,
+    .form-select {
+        width: 100%;
+    }
+
+    .signup-heading {
+        font-size: 32px;
+    }
+
+    .signup-btn {
+        width: 100%;
+        max-width: 288px;
+    }
+}
+
+/* ============================================
+   Custom Dropdown with Images
+   ============================================ */
+.custom-select {
+    position: relative;
+    width: 100%;
+    cursor: pointer;
+}
+
+.select-selected {
+    background: var(--lightest-blue);
+    border: 2px solid var(--secondary-blue);
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-family: 'Martel Sans', sans-serif;
+    font-size: 16px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.select-selected::after {
+    content: '';
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid var(--secondary-blue);
+}
+
+.select-selected.select-arrow-active::after {
+    border-top: none;
+    border-bottom: 6px solid var(--secondary-blue);
+}
+
+.select-items {
+    position: absolute;
+    background: white;
+    border: 2px solid var(--secondary-blue);
+    border-radius: 12px;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 99;
+    margin-top: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+    display: none;
+}
+
+.select-items.show {
+    display: block;
+}
+
+.select-option {
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Martel Sans', sans-serif;
+    font-size: 16px;
+    color: #333;
+    transition: background 0.2s ease;
+}
+
+.select-option:hover {
+    background: var(--lightest-blue);
+}
+
+.select-option.selected {
+    background: var(--light-blue);
+    font-weight: 600;
+}
+
+.option-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.option-icon-fa {
+    font-size: 20px;
+    color: var(--secondary-blue);
+    width: 24px;
+    text-align: center;
+}
+/* Login Link */
+.login-link {
+    text-align: center;
+    margin-top: 30px;
+    font-family: 'Martel Sans', sans-serif;
+    font-size: 16px;
+    color: var(--secondary-blue);
+}
+
+.login-link a {
+    color: var(--primary-blue);
+    text-decoration: none;
+    font-weight: 700;
+    transition: color 0.3s ease;
+}
+
+.login-link a:hover {
+    color: var(--secondary-blue);
+    text-decoration: underline;
+}

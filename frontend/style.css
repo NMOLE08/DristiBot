@@ -177,6 +177,7 @@ body {
 }
 
 .btn {
+    display: inline-block;
     font-family: 'Martel Sans', sans-serif;
     font-weight: 700;
     font-size: clamp(1rem, 3vw, 1.5rem);
@@ -190,6 +191,8 @@ body {
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: var(--shadow-md);
+    text-decoration: none;
+    text-align: center;
 }
 
 .btn-signup {

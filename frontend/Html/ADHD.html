@@ -26,6 +26,23 @@
         </div>
     </header>
 
+    <!-- Power-Up Popup Modal -->
+    <div class="powerup-overlay" id="powerupOverlay">
+        <div class="powerup-modal" id="powerupModal">
+            <h1 class="powerup-heading">Pick Your Power-Up</h1>
+            <input type="text" class="powerup-input" id="powerupInput"
+                placeholder="Type what you love to do in break..." aria-label="Break activity input">
+        </div>
+    </div>
+
+    <!-- Completion Popup Modal -->
+    <div class="completion-overlay" id="completionOverlay" style="display: none;">
+        <div class="completion-modal" id="completionModal">
+            <h1 class="completion-heading">🎉 Task Complete! 🎉</h1>
+            <p class="completion-message" id="completionMessage">Now you can enjoy your break!</p>
+        </div>
+    </div>
+
     <!-- Main Content Area -->
     <main class="main-content">
         <!-- Left Container -->
@@ -65,8 +82,9 @@
                 <!-- AI Avatar -->
                 <div class="avatar-section">
                     <img src="../assets/Boy_avatar.png" alt="AI Avatar" class="avatar-image">
-                <span class="Left_eye"><img src="/frontend/assets/Boy_Left_eye.png" alt="" class="eye-pupil"></span>
-                <span class="Right_eye"><img src="/frontend/assets/Boy_Left_eye.png" alt="" class="eye-pupil"></span>
+                    <span class="Left_eye"><img src="/frontend/assets/Boy_Left_eye.png" alt="" class="eye-pupil"></span>
+                    <span class="Right_eye"><img src="/frontend/assets/Boy_Left_eye.png" alt=""
+                            class="eye-pupil"></span>
                 </div>
 
                 <!-- MCQ Quiz Section -->

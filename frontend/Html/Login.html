@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drishtikosh - Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Martel+Sans:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../Css/login.css">
+</head>
+
+<body>
+    <!-- Logo -->
+    <header class="header">
+        <a href="../index.html">
+            <img src="../assets/Dristikosh_logo.png" alt="Drishtikosh Logo" class="logo">
+        </a>
+    </header>
+
+    <!-- Login Form Container -->
+    <div class="login-container">
+        <div class="login-box">
+            <!-- Heading -->
+            <h1 class="login-heading">Login</h1>
+
+            <!-- Form -->
+            <form class="login-form" id="loginForm">
+                <!-- User ID -->
+                <div class="form-group">
+                    <label for="userId" class="form-label">User Id:</label>
+                    <input type="text" id="userId" name="userId" class="form-input" placeholder="anmolkadam@1234"
+                        required>
+                </div>
+
+                <!-- Password -->
+                <div class="form-group">
+                    <label for="password" class="form-label">Password:</label>
+                    <input type="password" id="password" name="password" class="form-input"
+                        placeholder="******************" required>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="login-btn">Login</button>
+            </form>
+
+            <!-- Sign Up Link -->
+            <p class="signup-link">
+                Don't have an account? <a href="Signup.html">Sign Up</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="../JS/login.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drishtikosh - Upload & Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Martel+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../Css/Upload.css">
+</head>
+
+<body>
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <!-- Logo -->
+            <div class="sidebar-header">
+                <img src="../assets/Dristikosh_logo.png" alt="Drishtikosh Logo" class="sidebar-logo">
+            </div>
+
+            <!-- Past Chats Section -->
+            <div class="past-chats-section">
+                <h2 class="past-chats-heading">Past Chats</h2>
+                <div class="chats-list" id="chatsList">
+                    <!-- Empty state for now -->
+                    <p class="empty-state">No chats yet. Start a new conversation!</p>
+                    <!-- Future: Chat items will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-area">
+            <!-- Header with Logo (for mobile) -->
+            <header class="mobile-header">
+                <img src="../assets/Dristikosh_logo.png" alt="Drishtikosh Logo" class="mobile-logo">
+            </header>
+
+            <!-- Content Container -->
+            <div class="content-container">
+                <!-- Welcome Message -->
+                <div class="welcome-section">
+                    <h1 class="welcome-heading">What's on your mind today?</h1>
+                    <p class="welcome-subtext">Upload content or ask a question to get started</p>
+                </div>
+
+                <!-- Input Section -->
+                <div class="input-section">
+                    <!-- File Upload Button -->
+                    <button class="upload-btn" id="uploadBtn" aria-label="Upload file" title="Upload file">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+
+                    <!-- Hidden File Input -->
+                    <input type="file" id="fileInput" class="file-input"
+                        accept="image/*,application/pdf,.doc,.docx,.txt" aria-label="File upload input">
+
+                    <!-- Selected File Display -->
+                    <div class="selected-file" id="selectedFile" style="display: none;">
+                        <span class="file-name" id="fileName"></span>
+                        <button class="remove-file-btn" id="removeFileBtn" aria-label="Remove file">×</button>
+                    </div>
+
+                    <!-- Prompt Input Container -->
+                    <div class="prompt-container">
+                        <textarea class="prompt-input" id="promptInput" placeholder="Ask anything..."
+                            aria-label="Enter your question or prompt" rows="1"></textarea>
+                        <button class="submit-btn" id="submitBtn" aria-label="Submit">
+                            <svg class="submit-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../JS/Upload.js"></script>
+</body>
+
+</html>

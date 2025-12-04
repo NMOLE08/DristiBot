@@ -9,27 +9,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // Check if device is mobile/tablet
     const isMobile = window.innerWidth < 1024;
 
-    // Button click handlers
+    // Button click handlers - Now handled by <a> tags in HTML
+    // Keeping these for backward compatibility if needed
     const signupBtn = document.querySelector('.btn-signup');
     const loginBtn = document.querySelector('.btn-login');
 
-    if (signupBtn) {
-        signupBtn.addEventListener('click', function () {
-            console.log('Login clicked');
-            // Add your login navigation logic here
-            // Example: window.location.href = 'login.html';
-            alert('Login functionality - Coming soon!');
-        });
-    }
-
-    if (loginBtn) {
-        loginBtn.addEventListener('click', function () {
-            console.log('Sign Up clicked');
-            // Add your signup navigation logic here
-            // Example: window.location.href = 'signup.html';
-            alert('Sign Up functionality - Coming soon!');
-        });
-    }
+    // Removed click handlers since buttons are now <a> tags with href
 
     // Language image click handlers
     const languageImages = document.querySelectorAll('.lang-img');

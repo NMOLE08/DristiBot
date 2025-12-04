@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drishtikosh - Sign Up</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Martel+Sans:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Css/Signup.css">
+</head>
+
+<body>
+    <!-- Logo -->
+    <header class="header">
+        <a href="../index.html">
+            <img src="../assets/Dristikosh_logo.png" alt="Drishtikosh Logo" class="logo">
+        </a>
+    </header>
+
+    <!-- Signup Form Container -->
+    <div class="signup-container">
+        <div class="signup-box">
+            <!-- Heading -->
+            <h1 class="signup-heading">Sign Up</h1>
+
+            <!-- Form -->
+            <form class="signup-form" id="signupForm">
+                <!-- Name -->
+                <div class="form-group">
+                    <label for="name" class="form-label">Name :</label>
+                    <input type="text" id="name" name="name" class="form-input" placeholder="Anmol Kadam" required>
+                </div>
+
+                <!-- User ID -->
+                <div class="form-group">
+                    <label for="userId" class="form-label">User Id:</label>
+                    <input type="text" id="userId" name="userId" class="form-input" placeholder="anmolkadam@1234"
+                        required>
+                </div>
+
+                <!-- Password -->
+                <div class="form-group">
+                    <label for="password" class="form-label">Password:</label>
+                    <input type="password" id="password" name="password" class="form-input"
+                        placeholder="******************" required>
+                </div>
+
+                <!-- Confirm Password -->
+                <div class="form-group">
+                    <label for="confirmPassword" class="form-label">Confirm Password:</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-input"
+                        placeholder="**************" required>
+                </div>
+
+                <!-- Your Vibe -->
+                <div class="form-group">
+                    <label for="vibe" class="form-label">Your Vibe?:</label>
+                    <input type="text" id="vibe" name="vibe" class="form-input"
+                        placeholder="eg. Watching movies, Playiong Football" required>
+                </div>
+
+                <!-- How Do You Perceive the World -->
+                <div class="form-group perception-group">
+                    <label for="perception" class="form-label">How Do You Perceive the World?:</label>
+                    <div class="dropdown-container">
+                        <!-- Hidden input to store selected value -->
+                        <input type="hidden" id="perception" name="perception" required>
+
+                        <!-- Custom Dropdown -->
+                        <div class="custom-select" id="customSelect">
+                            <div class="select-selected">Select</div>
+                            <div class="select-items" id="selectItems">
+                                <div class="select-option" data-value="blind">
+                                    <i class="fa-solid fa-eye"></i> Blind
+                                </div>
+                                <div class="select-option" data-value="deaf">
+                                    <img src="../assets/Ear.png" alt="Ear" class="option-icon"> Deaf
+                                </div>
+                                <div class="select-option" data-value="adhd">
+                                    <img src="../assets/Brain.png" alt="Brain" class="option-icon"> ADHD
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="signup-btn">Sign Up</button>
+            </form>
+
+            <!-- Login Link -->
+            <p class="login-link">
+                Already have an account? <a href="Login.html">Login</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="../JS/Signup.js"></script>
+</body>
+
+</html>

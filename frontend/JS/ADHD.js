@@ -489,3 +489,116 @@ NOTES:
 
     console.log('Avatar eye animation initialized');
 })();
+
+
+// ============================================
+// Power-Up Popup Modal
+// ============================================
+
+/**
+ * Handles the Power-Up popup modal
+ */
+function initPowerUpModal() {
+    const overlay = document.getElementById('powerupOverlay');
+    const modal = document.getElementById('powerupModal');
+    const input = document.getElementById('powerupInput');
+    
+    // Focus on input when page loads
+    setTimeout(() => {
+        input.focus();
+    }, 300);
+    
+    // Handle Enter key press
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const breakActivity = input.value.trim();
+            
+            if (breakActivity) {
+                // Store the break activity
+                localStorage.setItem('adhd_break_activity', breakActivity);
+                console.log('Break activity saved:', breakActivity);
+                
+                // Animate modal vanishing into progress bar
+                modal.classList.add('vanish');
+                
+                // Hide overlay after animation
+                setTimeout(() => {
+                    overlay.classList.add('hide');
+                    
+                    // Remove from DOM after fade out
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 500);
+                }, 600);
+                
+                // TODO: Send to backend
+                // sendBreakActivityToBackend(breakActivity);
+            } else {
+                // Shake animation if empty
+                modal.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    modal.style.animation = '';
+                }, 500);
+            }
+        }
+    });
+}
+
+/**
+ * Sends break activity to backend
+ * 
+ * TODO: Backend Integration
+ * Endpoint: POST /api/user/break-activity
+ * Body: { activity: string, user_id: string }
+ * Returns: { success: boolean }
+ */
+function sendBreakActivityToBackend(activity) {
+    // TODO: Implement backend call
+    // const response = await fetch('/api/user/break-activity', {
+    //     method: 'POST',
+    //     headers: { 'Content-Type': 'application/json' },
+    //     body: JSON.stringify({
+    //         activity: activity,
+    //         user_id: 'current_user_id'
+    //     })
+    // });
+}
+
+// Initialize Power-Up modal on page load
+document.addEventListener('DOMContentLoaded', () => {
+    initPowerUpModal();
+});
+
+// ============================================
+// Completion Popup Modal
+// ============================================
+
+/**
+ * Shows completion popup when progress reaches 100%
+ */
+function showCompletionPopup() {
+    const overlay = document.getElementById('completionOverlay');
+    const message = document.getElementById('completionMessage');
+
+    // Get the saved break activity
+    const breakActivity = localStorage.getItem('adhd_break_activity') || 'your break';
+
+    // Update message with the break activity
+    message.textContent = `Now you can enjoy ${breakActivity}!`;
+
+    // Show the overlay
+    overlay.style.display = 'flex';
+
+    // Trigger animation
+    setTimeout(() => {
+        overlay.classList.add('show');
+    }, 100);
+
+    console.log('Task completed! Showing completion popup');
+}
+
+/**
+ * Call this function when progress reaches 100%
+ * Example usage: when all lessons are completed
+ * showCompletionPopup();
+ */
