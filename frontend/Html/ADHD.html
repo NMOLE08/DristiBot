@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drishtikosh - ADHD Learning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Martel+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../Css/ADHD.css">
+</head>
+
+<body>
+    <!-- Header Section with Progress Bar and Audio Toggle -->
+    <header class="header">
+        <div class="progress-bar-container">
+            <div class="progress-bar">
+                <img src="../assets/Dristikosh_logo.png" alt="Drishtikosh Logo" class="logo">
+                <div class="progress-text">Progress Bar !!</div>
+            </div>
+            <!-- Audio Toggle Button (Outside progress bar, to the right) -->
+            <button class="audio-toggle" id="audioToggle" aria-label="Toggle brown noise">
+                <span class="toggle-slider"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Left Container -->
+        <div class="left-container">
+            <!-- Image Section -->
+            <div class="image-section">
+                <img src="../assets/AI_generated_image.png" alt="Newton's First Law: Inertia" class="lesson-image"
+                    id="lessonImage">
+            </div>
+
+            <!-- Doubt/Cheat Code Section -->
+            <div class="doubt-section">
+                <p class="doubt-text">Stuck on a level? Use a Cheat Code.</p>
+                <input type="text" class="cheat-code-input" id="cheatCodeInput"
+                    placeholder="Enter your question or cheat code here..." aria-label="Cheat code input">
+            </div>
+        </div>
+
+        <!-- Right Container -->
+        <div class="right-container">
+            <!-- Explanation Box -->
+            <div class="explanation-box">
+                <h2 class="explanation-title">Explanation:</h2>
+                <div class="bionic-text-area" id="bionicTextArea">
+                    <!-- Bionic text will be inserted here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="navigation-buttons">
+                <button class="nav-btn prev-btn" id="prevBtn">Prev</button>
+                <button class="nav-btn next-btn" id="nextBtn">Next</button>
+            </div>
+
+            <!-- Avatar and Quiz Section -->
+            <div class="bottom-section">
+                <!-- AI Avatar -->
+                <div class="avatar-section">
+                    <img src="../assets/Boy_avatar.png" alt="AI Avatar" class="avatar-image">
+                <span class="Left_eye"><img src="/frontend/assets/Boy_Left_eye.png" alt="" class="eye-pupil"></span>
+                <span class="Right_eye"><img src="/frontend/assets/Boy_Left_eye.png" alt="" class="eye-pupil"></span>
+                </div>
+
+                <!-- MCQ Quiz Section -->
+                <div class="quiz-section">
+                    <div class="quiz-header">Quiz</div>
+                    <div class="question-box" id="questionBox">
+                        <!-- Question will be inserted here by JavaScript -->
+                    </div>
+                    <div class="options-container" id="optionsContainer">
+                        <!-- Options will be inserted here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hidden Audio Element for Brown Noise -->
+    <audio id="brownNoise" loop>
+        <source src="../assets/brown-noise.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <script src="../JS/ADHD.js"></script>
+</body>
+
+</html>

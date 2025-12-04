@@ -1,0 +1,22 @@
+
+.cheat-code-input {
+    width: 90%;
+    padding: 12px 16px;
+    font-family: 'Martel Sans', sans-serif;
+    font-size: 16px;
+    border: 2px solid var(--secondary-blue);
+    border-radius: 12px;
+    background: white;
+    color: #333;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.cheat-code-input:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(59, 147, 194, 0.1);
+}
+
+.cheat-code-input::placeholder {
+    color: #999;
+}

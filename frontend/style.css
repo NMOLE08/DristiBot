@@ -361,34 +361,36 @@ body {
     .logo {
         height: 2.75rem;
     }
-    .underline{
-    position: absolute;
-    bottom: -20px;
-    left: 60%;
-    transform: translateX(-50%);
-    width: 80%;
-    max-width: 15rem;
-    height: auto;
+
+    .underline {
+        position: absolute;
+        bottom: -20px;
+        left: 60%;
+        transform: translateX(-50%);
+        width: 80%;
+        max-width: 15rem;
+        height: auto;
+    }
 }
-    }
 
-    .main-content {
-        padding: var(--space-lg);
-        gap: var(--space-2xl);
-    }
+.main-content {
+    padding: var(--space-lg);
+    gap: var(--space-2xl);
+}
 
-    .button-group {
-        flex-direction: row;
-        justify-content: center;
-    }
+.button-group {
+    flex-direction: row;
+    justify-content: center;
+}
 
-    .btn {
-        width: auto;
-        min-width: 10rem;
-    }
-    .girl-image{
-        width: 700px;
-    }
+.btn {
+    width: auto;
+    min-width: 10rem;
+}
+
+.girl-image {
+    width: 700px;
+}
 
 
 /* ============================================
