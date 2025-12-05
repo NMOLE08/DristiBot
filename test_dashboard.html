@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detection API - Test Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: white;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 16px;
+            font-size: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #95a5a6;
+        }
+        
+        .status-dot.active {
+            background: #2ecc71;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .emotion-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .emotion-item {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .emotion-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .emotion-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .intervention-alert {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        
+        .intervention-alert.show {
+            display: block;
+        }
+        
+        pre {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 Emotion Detection API - Test Dashboard</h1>
+        
+        <!-- Controls -->
+        <div class="card">
+            <h2>Controls</h2>
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Not running</span>
+            </div>
+            <div class="controls">
+                <button class="btn-primary" onclick="startDetection()">Start Detection</button>
+                <button class="btn-danger" onclick="stopDetection()">Stop Detection</button>
+            </div>
+        </div>
+        
+        <!-- Intervention Alert -->
+        <div class="intervention-alert" id="interventionAlert">
+            <h3 style="margin-bottom: 8px;">⚠️ Intervention Recommended</h3>
+            <p id="interventionMessage"></p>
+        </div>
+        
+        <!-- Current Emotion -->
+        <div class="card">
+            <h2>Current Emotion State</h2>
+            <div class="emotion-display">
+                <div class="emotion-item">
+                    <div class="emotion-label">Emotion</div>
+                    <div class="emotion-value" id="emotion">-</div>
+                </div>
+                <div class="emotion-item">
+                    <div class="emotion-label">Level</div>
+                    <div class="emotion-value" id="level">-</div>
+                </div>
+                <div class="emotion-item">
+                    <div class="emotion-label">Confidence</div>
+                    <div class="emotion-value" id="confidence">-</div>
+                </div>
+                <div class="emotion-item">
+                    <div class="emotion-label">Cooldown</div>
+                    <div class="emotion-value" id="cooldown">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="card">
+            <h2>Session Statistics</h2>
+            <pre id="stats">No data yet...</pre>
+        </div>
+        
+        <!-- Raw Response -->
+        <div class="card">
+            <h2>Raw API Response</h2>
+            <pre id="rawResponse">No data yet...</pre>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let pollingInterval = null;
+        
+        async function startDetection() {
+            try {
+                const response = await fetch(`${API_BASE}/emotion/start`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateStatus(true, 'Running');
+                    startPolling();
+                    alert('Detection started successfully!');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Failed to connect to API server. Make sure it is running on port 5000.');
+                console.error(error);
+            }
+        }
+        
+        async function stopDetection() {
+            try {
+                const response = await fetch(`${API_BASE}/emotion/stop`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                updateStatus(false, 'Stopped');
+                stopPolling();
+                alert('Detection stopped');
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        
+        function startPolling() {
+            if (pollingInterval) return;
+            
+            pollingInterval = setInterval(async () => {
+                await fetchCurrentEmotion();
+                await fetchStatistics();
+            }, 5000);  // Poll every 5 seconds
+        }
+        
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+        
+        async function fetchCurrentEmotion() {
+            try {
+                const response = await fetch(`${API_BASE}/emotion/current`);
+                const data = await response.json();
+                
+                document.getElementById('rawResponse').textContent = JSON.stringify(data, null, 2);
+                
+                if (data.emotion) {
+                    document.getElementById('emotion').textContent = data.emotion;
+                    document.getElementById('level').textContent = data.level.replace('_', ' ');
+                    document.getElementById('confidence').textContent = (data.confidence * 100).toFixed(1) + '%';
+                    document.getElementById('cooldown').textContent = data.cooldown_remaining + 's';
+                    
+                    // Check for intervention
+                    if (data.should_intervene) {
+                        showIntervention(data.emotion, data.level);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching emotion:', error);
+            }
+        }
+        
+        async function fetchStatistics() {
+            try {
+                const response = await fetch(`${API_BASE}/emotion/stats`);
+                const data = await response.json();
+                document.getElementById('stats').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+        
+        function showIntervention(emotion, level) {
+            const alert = document.getElementById('interventionAlert');
+            const message = document.getElementById('interventionMessage');
+            
+            message.textContent = `Detected ${emotion} (${level}). Consider showing a comfort message to the user.`;
+            alert.classList.add('show');
+            
+            // Mark intervention on backend
+            fetch(`${API_BASE}/emotion/intervene`, { method: 'POST' });
+            
+            // Hide after 5 seconds
+            setTimeout(() => {
+                alert.classList.remove('show');
+            }, 5000);
+        }
+        
+        function updateStatus(isActive, text) {
+            const dot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            if (isActive) {
+                dot.classList.add('active');
+            } else {
+                dot.classList.remove('active');
+            }
+            
+            statusText.textContent = text;
+        }
+        
+        // Check health on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                if (response.ok) {
+                    console.log('API server is healthy');
+                }
+            } catch (error) {
+                alert('Warning: Cannot connect to API server. Make sure to run: python src/api_server.py');
+            }
+        });
+    </script>
+</body>
+</html>
