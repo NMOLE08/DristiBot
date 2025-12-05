@@ -665,10 +665,10 @@ function showRefocusPopup() {
         overlay.classList.add('show');
     }, 100);
 
-    // Auto-hide after 5 seconds
+    // Auto-hide after 15 seconds
     setTimeout(() => {
         hideRefocusPopup();
-    }, 5000);
+    }, 15000);
 }
 
 /**

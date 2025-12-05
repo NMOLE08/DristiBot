@@ -162,7 +162,7 @@ d:/eye-tracking/
 ### Popup Not Appearing
 1. Check browser console (F12) for errors
 2. Check "✓ Connected to eye tracker alert system" message
-3. Ensure you look away for full 20+ seconds
+3. Ensure you look away for full 5+ seconds
 4. Check terminal - eye tracker should be running
 
 ### "Cannot open webcam" Error
@@ -174,18 +174,18 @@ d:/eye-tracking/
 
 ## Configuration
 
-### Change Alert Threshold
+### Change Alert Threshold (Default: 5 seconds)
 Edit `off_screen_alert.py` line 245:
 ```python
-alert_system = OffScreenAlertSystem(alert_threshold_seconds=30)  # 30 sec instead of 20
+alert_system = OffScreenAlertSystem(alert_threshold_seconds=5)  # Change to desired seconds
 ```
 
-### Change Popup Duration
+### Change Popup Duration (Default: 15 seconds)
 Edit `Frontend/JS/ADHD.js` line 669:
 ```javascript
 setTimeout(() => {
     hideRefocusPopup();
-}, 10000);  // 10 seconds instead of 5
+}, 15000);  // Change to desired milliseconds (15000 = 15 seconds)
 ```
 
 ### Customize Popup Message

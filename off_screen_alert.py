@@ -242,7 +242,7 @@ def main():
         return
     
     # Initialize alert system
-    alert_system = OffScreenAlertSystem(alert_threshold_seconds=20)
+    alert_system = OffScreenAlertSystem(alert_threshold_seconds=5)
     
     # Initialize webcam
     cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
@@ -255,7 +255,7 @@ def main():
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
     
     print("✓ Ready!")
-    print(f"\nAlert threshold: 20 seconds")
+    print(f"\nAlert threshold: 5 seconds")
     print(f"Log file: {alert_system.log_file}")
     print("\nControls:")
     print("  'q' - Quit and show stats")
