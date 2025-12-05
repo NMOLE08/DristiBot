@@ -218,30 +218,39 @@ class DAiSEEPreprocessor:
     
     def load_labels_from_csv(self, csv_path):
         """
-        Load labels from CSV file
-        Expected format: video_name, frustration_level (or similar)
+        Load labels from CSV file - extract dominant emotion
+        DAiSEE has 4 emotions: Boredom, Confusion, Engagement, Frustration
         
         Args:
             csv_path: Path to labels CSV
             
         Returns:
-            Dictionary mapping video name to label
+            Dictionary mapping video name to dominant emotion label (0-3)
         """
         if not os.path.exists(csv_path):
             print(f"⚠️ Labels file not found: {csv_path}")
             return {}
         
         df = pd.read_csv(csv_path)
-        
-        # Adjust column names based on actual DAiSEE format
-        # Assuming columns: 'ClipID', 'Frustration' (0-3 for 4 levels)
         label_dict = {}
         
+        emotion_columns = ['Boredom', 'Confusion', 'Engagement', 'Frustration']
+        
         for _, row in df.iterrows():
-            # Update these column names based on actual DAiSEE CSV structure
+            # Get video ID (try different possible column names)
             video_id = row.get('ClipID', row.get('VideoID', row.get('video_name', '')))
-            frustration = row.get('Frustration', row.get('frustration', 0))
-            label_dict[str(video_id)] = int(frustration)
+            
+            # Get all emotion scores (0-3 for each emotion)
+            emotion_scores = [
+                row.get('Boredom', 0),
+                row.get('Confusion', 0), 
+                row.get('Engagement', 0),
+                row.get('Frustration', 0)
+            ]
+            
+            # Find dominant emotion (highest score)
+            dominant_emotion_idx = np.argmax(emotion_scores)
+            label_dict[str(video_id)] = int(dominant_emotion_idx)
         
         return label_dict
     

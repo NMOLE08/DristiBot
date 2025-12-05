@@ -16,13 +16,13 @@ OUTPUTS_DIR = os.path.join(BASE_DIR, 'outputs')
 # Dataset Configuration
 DATASET_NAME = 'DAiSEE'
 KAGGLE_DATASET = 'prithwirajsust/daisee-dataset'  # Example - update with actual dataset
-NUM_CLASSES = 4  # 4 engagement levels in DAiSEE
-CLASS_NAMES = ['Very Low', 'Low', 'High', 'Very High']
+NUM_CLASSES = 4  # 4 emotions: Boredom, Confusion, Engagement, Frustration
+CLASS_NAMES = ['Boredom', 'Confusion', 'Engagement', 'Frustration']
 
 # Video Processing
 FRAME_WIDTH = 224
 FRAME_HEIGHT = 224
-SEQUENCE_LENGTH = 15  # Number of frames per sequence
+SEQUENCE_LENGTH = 15  # Number of frames per sequence (must match trained model)
 FRAME_RATE = 5  # Extract 5 frames per second
 BATCH_SIZE = 8
 

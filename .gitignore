@@ -14,18 +14,9 @@ env/
 data/
 data/raw/
 data/processed/
-*.h5
 *.npz
-*.pkl
 *.csv
 *.zip
-
-# Model files - Ignore trained models (large files)
-models/
-models/*.h5
-models/*.keras
-models/*.pb
-!models/.gitkeep
 
 # Logs and outputs
 logs/

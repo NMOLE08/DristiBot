@@ -1,5 +1,6 @@
 """
-Spatiotemporal model architecture for frustration detection
+Spatiotemporal model architecture for emotion detection
+Detects 4 emotions: Boredom, Confusion, Engagement, Frustration
 Uses TimeDistributed CNN + LSTM/GRU
 """
 
@@ -15,8 +16,8 @@ sys.path.append(str(Path(__file__).parent.parent))
 import config
 
 
-class FrustrationDetectionModel:
-    """Build spatiotemporal model for frustration detection"""
+class EmotionDetectionModel:
+    """Build spatiotemporal model for emotion detection (4 emotions)"""
     
     def __init__(
         self,
@@ -116,7 +117,7 @@ class FrustrationDetectionModel:
         )(x)
         
         # Create model
-        model = models.Model(inputs=inputs, outputs=outputs, name='FrustrationDetector')
+        model = models.Model(inputs=inputs, outputs=outputs, name='EmotionDetector')
         
         return model
     
@@ -169,7 +170,7 @@ class FrustrationDetectionModel:
             name='output'
         )(x)
         
-        model = models.Model(inputs=inputs, outputs=outputs, name='FrustrationDetector_GRU')
+        model = models.Model(inputs=inputs, outputs=outputs, name='EmotionDetector_GRU')
         
         return model
     
@@ -228,7 +229,7 @@ def create_model(use_gru=False):
     Returns:
         Model instance
     """
-    builder = FrustrationDetectionModel()
+    builder = EmotionDetectionModel()
     model = builder.build(use_gru=use_gru)
     return model
 

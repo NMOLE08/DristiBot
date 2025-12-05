@@ -38,6 +38,10 @@ class LiveFrustrationDetector:
         self.confidence_threshold = config.CONFIDENCE_THRESHOLD
         self.frame_buffer = deque(maxlen=self.sequence_length)
         
+        # Cache for last prediction to avoid re-predicting every frame
+        self.last_prediction = None
+        self.last_confidences = None
+        
         self.colors = [(255, 0, 0), (0, 255, 255), (0, 165, 255), (0, 0, 255)]
         
     def detect_face(self, frame):
@@ -84,7 +88,9 @@ class LiveFrustrationDetector:
         
         sequence = np.array(list(self.frame_buffer))
         sequence = np.expand_dims(sequence, axis=0)
-        predictions = self.model.predict(sequence, verbose=0)[0]
+        
+        # Predict with reduced memory footprint
+        predictions = self.model.predict(sequence, verbose=0, batch_size=1)[0]
         predicted_class = np.argmax(predictions)
         
         return predicted_class, predictions
@@ -111,24 +117,30 @@ class LiveFrustrationDetector:
     
     def draw_confidence_bars(self, frame, confidences):
         bar_width = 200
-        bar_height = 20
+        bar_height = 25
         bar_x = frame.shape[1] - bar_width - 20
-        bar_y_start = 50
+        bar_y_start = 60
         
-        cv2.putText(frame, "Frustration Level", (bar_x, bar_y_start - 10), 
-                   cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+        # Title for the emotion detection panel
+        cv2.putText(frame, "Emotion Detection", (bar_x - 10, bar_y_start - 15), 
+                   cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
         
+        # Display all 4 emotions with their confidence levels
         for i, (class_name, confidence) in enumerate(zip(self.class_names, confidences)):
-            bar_y = bar_y_start + i * (bar_height + 10)
+            bar_y = bar_y_start + i * (bar_height + 15)
+            
+            # Background bar
             cv2.rectangle(frame, (bar_x, bar_y), (bar_x + bar_width, bar_y + bar_height), (50, 50, 50), -1)
             
+            # Confidence bar with color based on emotion
             conf_width = int(bar_width * confidence)
             cv2.rectangle(frame, (bar_x, bar_y), (bar_x + conf_width, bar_y + bar_height), self.colors[i], -1)
             cv2.rectangle(frame, (bar_x, bar_y), (bar_x + bar_width, bar_y + bar_height), (255, 255, 255), 2)
             
+            # Label with emotion name and percentage
             label = f"{class_name}: {confidence*100:.1f}%"
-            cv2.putText(frame, label, (bar_x - 150, bar_y + 15), 
-                       cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            cv2.putText(frame, label, (bar_x - 180, bar_y + 18), 
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
     
     def run(self, camera_id=0):
         print(f"\n🎥 Starting webcam (ID: {camera_id})...")
@@ -153,9 +165,15 @@ class LiveFrustrationDetector:
                 face_preprocessed = self.preprocess_frame(face)
                 self.frame_buffer.append(face_preprocessed)
                 
-                predicted_class, confidences = None, None
-                if frame_count % 5 == 0:
+                # Predict less frequently to reduce memory usage (every 15 frames)
+                # Use cached predictions in between
+                if frame_count % 15 == 0 and len(self.frame_buffer) >= self.sequence_length:
                     predicted_class, confidences = self.predict()
+                    self.last_prediction = predicted_class
+                    self.last_confidences = confidences
+                else:
+                    predicted_class = self.last_prediction
+                    confidences = self.last_confidences
                 
                 frame = self.draw_overlay(frame, bbox, predicted_class, confidences)
                 cv2.imshow('Frustration Detection', frame)

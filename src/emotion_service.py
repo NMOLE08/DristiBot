@@ -113,23 +113,25 @@ class EmotionDetectionService:
         # Predict
         predictions = self.model.predict(sequence, verbose=0)[0]
         
-        # Get predicted class and confidence
+        # Get predicted emotion and confidence
         predicted_idx = np.argmax(predictions)
         confidence = float(predictions[predicted_idx])
+        emotion = self.emotions[predicted_idx]
         
-        # Map to emotion and level
-        # Assuming model outputs 4 classes representing levels for ONE emotion
-        # Adjust this based on your actual model output
-        level = self.levels[predicted_idx]
+        # Determine intensity level based on confidence
+        if confidence >= 0.8:
+            level = 'Very High'
+        elif confidence >= 0.6:
+            level = 'High'
+        elif confidence >= 0.4:
+            level = 'Low'
+        else:
+            level = 'Very Low'
         
-        # For now, we'll need to determine which emotion from context
-        # This is a placeholder - adjust based on your actual labels
-        emotion = self.get_primary_emotion(predictions)
-        
-        # Create probabilities dict
+        # Create probabilities dict for all emotions
         probabilities = {
-            level_name.lower().replace(' ', '_'): float(prob)
-            for level_name, prob in zip(self.levels, predictions)
+            emotion_name.lower(): float(prob)
+            for emotion_name, prob in zip(self.emotions, predictions)
         }
         
         return {
@@ -142,13 +144,10 @@ class EmotionDetectionService:
     def get_primary_emotion(self, predictions):
         """
         Determine primary emotion from predictions
-        This is a placeholder - adjust based on your actual model structure
+        Model outputs 4 classes: Boredom, Confusion, Engagement, Frustration
         """
-        # If your model predicts levels for frustration only:
-        return 'Frustration'
-        
-        # If your model has separate outputs for each emotion,
-        # you'll need to modify this logic
+        emotion_idx = np.argmax(predictions)
+        return self.emotions[emotion_idx]
     
     def should_intervene(self, emotion, level):
         """Check if intervention should be triggered"""

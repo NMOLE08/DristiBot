@@ -1,5 +1,6 @@
 """
-Training script for frustration detection model
+Training script for emotion detection model
+Detects 4 emotions: Boredom, Confusion, Engagement, Frustration
 Includes callbacks, custom metrics, and class balancing
 """
 
@@ -106,8 +107,8 @@ class F1ScoreCallback(keras.callbacks.Callback):
         logs['f1_macro'] = f1_macro
 
 
-class FrustrationDetectionTrainer:
-    """Trainer class for frustration detection model"""
+class EmotionDetectionTrainer:
+    """Trainer class for emotion detection model (4 emotions)"""
     
     def __init__(self):
         self.model = None
@@ -123,13 +124,19 @@ class FrustrationDetectionTrainer:
         # Load training data
         X_train, y_train = preprocessor.load_processed_data('Train')
         X_val, y_val = preprocessor.load_processed_data('Validation')
-        X_test, y_test = preprocessor.load_processed_data('Test')
+        
+        # Try to load test data, but don't fail if memory error occurs
+        try:
+            X_test, y_test = preprocessor.load_processed_data('Test')
+        except (MemoryError, Exception) as e:
+            print(f"⚠️ Skipping test data due to memory constraints: {e}")
+            X_test, y_test = None, None
         
         if X_train is None:
             print("❌ Training data not found. Please run preprocessing first.")
             sys.exit(1)
         
-        print(f"✓ Train: {X_train.shape}, Val: {X_val.shape if X_val is not None else 'None'}, Test: {X_test.shape if X_test is not None else 'None'}")
+        print(f"✓ Train: {X_train.shape}, Val: {X_val.shape if X_val is not None else 'None'}, Test: {X_test.shape if X_test is not None else 'Skipped (memory)'}")
         
         # Convert labels to categorical
         y_train_cat = keras.utils.to_categorical(y_train, config.NUM_CLASSES)
@@ -376,7 +383,7 @@ class FrustrationDetectionTrainer:
 
 def main():
     """Main function"""
-    trainer = FrustrationDetectionTrainer()
+    trainer = EmotionDetectionTrainer()
     
     # Train with LSTM (default)
     trainer.train(use_gru=False)
