@@ -5,8 +5,10 @@ __pycache__/
 *.so
 .Python
 .venv/
+.venv_clean/
 venv/
 ENV/
+env/
 
 # Data files
 data/raw/
