@@ -10,19 +10,31 @@ venv/
 ENV/
 env/
 
-# Data files
+# Dataset and Data files - Ignore all to avoid heavy files
+data/
 data/raw/
-data/processed/*.h5
-data/processed/*.npz
-data/processed/*.pkl
+data/processed/
+*.h5
+*.npz
+*.pkl
+*.csv
+*.zip
 
-# Model files
+# Model files - Ignore trained models (large files)
+models/
 models/*.h5
+models/*.keras
+models/*.pb
 !models/.gitkeep
 
-# Logs
+# Logs and outputs
 logs/
+outputs/
 *.log
+
+# Kaggle credentials
+.kaggle/
+kaggle.json
 
 # IDE
 .vscode/
@@ -31,9 +43,18 @@ logs/
 *.swo
 *~
 
-# OS
+# OS and Mac metadata
 .DS_Store
+._*
 Thumbs.db
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Video and image files
+*.mp4
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.png
