@@ -1,0 +1,75 @@
+
+            🧠 DRISHTIKOSH BRAIN ENDPOINTS TEST 🧠            
+
+============================================================
+  1. Authentication
+============================================================
+Registering test user...
+User already exists, trying login...
+Logging in...
+✓ Login successful
+  User ID: 693212583d27232f4164f7b1
+  Mode: adhd
+
+============================================================
+  2. Starting Session
+============================================================
+✓ Session started: 693213203d27232f4164f7b4
+
+============================================================
+  3. Testing Explanation Endpoint
+============================================================
+Topic: Newton's First Law of Motion
+Calling /brain/explanation...
+✓ Explanation received (0.24s)
+
+Explanation (466 chars):
+------------------------------------------------------------
+I apologize, but I encountered an error: 401 API keys are not supported by this API. Expected OAuth2 access token or other authentication credentials that assert a principal. See https://cloud.google.com/docs/authentication [reason: "CREDENTIALS_MISSING"
+domain: "googleapis.com"
+metadata {
+  key: "service"
+  value: "generativelanguage.googleapis.com"
+}
+metadata {
+  key: "method"
+  value: "google.ai.generativelanguage.v1beta.GenerativeService.GenerateContent"
+}
+]
+------------------------------------------------------------
+
+! No image in response
+
+============================================================
+  4. Testing Quiz Endpoint
+============================================================
+Topic: Newton's First Law of Motion
+Questions: 3
+Calling /brain/quiz...
+✓ Quiz generated (0.18s)
+
+Questions received: 1
+
+[Question 1]
+Q: What is the main concept of Newton's First Law of Motion?
+Options: A, B, C, D
+Correct: A
+
+============================================================
+  5. Testing Image Generation
+============================================================
+Description: A soccer ball floating in space with no forces acting on it, illustrating Newton's First Law
+Calling /brain/image...
+✓ Image generated (3.12s)
+  URL: None
+
+============================================================
+  TEST SUMMARY
+============================================================
+  Explanation: ✓ PASS
+  Quiz: ✓ PASS
+  Image: ✓ PASS
+
+Total: 3/3 tests passed
+
+🎉 All tests passed! Backend is ready.

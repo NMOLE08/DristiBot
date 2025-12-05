@@ -2,6 +2,10 @@
 // Login Page - JavaScript
 // ============================================
 
+// Load API utilities (must be loaded before this script)
+// <script src="../JS/config.js"></script>
+// <script src="../JS/api.js"></script>
+
 // DOM Elements
 const loginForm = document.getElementById('loginForm');
 const userIdInput = document.getElementById('userId');
@@ -71,65 +75,76 @@ loginForm.addEventListener('submit', async (e) => {
 
     // Get form data
     const formData = {
-        userId: userIdInput.value.trim(),
+        user_id: userIdInput.value.trim(),
         password: passwordInput.value
     };
 
     try {
         console.log('Submitting login data:', {
-            userId: formData.userId,
+            user_id: formData.user_id,
             password: '***hidden***'
         });
 
-        // TODO: Replace with actual API call
-        // const response = await fetch('/api/auth/login', {
-        //     method: 'POST',
-        //     headers: {
-        //         'Content-Type': 'application/json'
-        //     },
-        //     body: JSON.stringify(formData)
-        // });
-        // const data = await response.json();
+        // Call API using apiCall utility
+        const data = await apiCall(CONFIG.ENDPOINTS.LOGIN, {
+            method: 'POST',
+            body: JSON.stringify(formData)
+        });
 
-        // For now, show placeholder response
-        const placeholderResponse = {
-            success: true,
-            message: 'Login successful!',
-            user: {
-                id: 'user_' + Date.now(),
-                name: 'User Name',
-                userId: formData.userId,
-                perception: 'adhd' // or 'blind' or 'deaf'
-            },
-            token: 'jwt_token_here'
-        };
+        console.log('Login successful:', data);
 
-        console.log('Login response:', placeholderResponse);
-
-        // Store token in localStorage
-        // localStorage.setItem('auth_token', placeholderResponse.token);
-        // localStorage.setItem('user_data', JSON.stringify(placeholderResponse.user));
+        // Store token and user data in localStorage
+        if (data.access_token) {
+            localStorage.setItem('auth_token', data.access_token);
+        }
+        if (data.user_id) {
+            localStorage.setItem('current_user_id', data.user_id);
+        }
+        if (data.mode) {
+            localStorage.setItem('user_mode', data.mode);
+        }
 
         // Show success message
         alert(`Welcome back! Logging you in...`);
 
-        // TODO: Redirect to appropriate page based on perception type
-        // if (placeholderResponse.user.perception === 'blind') {
-        //     window.location.href = '/Html/Blind.html';
-        // } else if (placeholderResponse.user.perception === 'deaf') {
-        //     window.location.href = '/Html/Deaf.html';
-        // } else if (placeholderResponse.user.perception === 'adhd') {
-        //     window.location.href = '/Html/ADHD.html';
-        // }
-
-        // For now, redirect to upload page
-        // window.location.href = '/Html/Upload.html';
+        // Redirect based on user mode
+        redirectToModePage(data.mode);
 
     } catch (error) {
         console.error('Login error:', error);
-        alert('An error occurred during login. Please try again.');
+        // Ensure we're showing a string, not an object
+        const errorMessage = error instanceof Error ? error.message : (typeof error === 'string' ? error : 'An error occurred during login. Please try again.');
+        alert(errorMessage);
     }
 });
+
+/**
+ * Redirects to the appropriate mode page
+ */
+function redirectToModePage(mode) {
+    const normalizedMode = mode?.toLowerCase();
+    console.log('redirectToModePage called with:', { mode, normalizedMode });
+
+    // Navigation flow based on mode:
+    // - Blind: Direct to Blind.html
+    // - ADHD: Upload.html -> ADHD.html
+    // - Deaf: Upload.html -> Deaf.html
+    const modeMap = {
+        'blind': './Blind.html',
+        'deaf': './Upload.html',
+        'adhd': './Upload.html'
+    };
+
+    // Store the final destination for Upload.html to handle
+    if (normalizedMode === 'adhd' || normalizedMode === 'deaf') {
+        console.log('Storing nextMode:', normalizedMode);
+        sessionStorage.setItem('nextMode', normalizedMode);
+    }
+
+    const redirectPath = modeMap[normalizedMode] || './ADHD.html';
+    console.log('Redirecting to:', redirectPath);
+    window.location.href = redirectPath;
+}
 
 // ============================================
 // Initialization

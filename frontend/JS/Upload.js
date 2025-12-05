@@ -2,10 +2,34 @@
 // Upload Page - JavaScript
 // ============================================
 
+// ============================================
+// Navigation: Handle redirect to ADHD/Deaf if coming from signup/login
+// ============================================
+
+/**
+ * Check if we should redirect to ADHD or Deaf page
+ * This is called when redirected from signup/login for ADHD or Deaf modes
+ * HOWEVER: We should NOT auto-redirect on page load because we need to capture the upload!
+ * The redirect will happen AFTER form submission
+ */
+document.addEventListener('DOMContentLoaded', () => {
+    const nextMode = sessionStorage.getItem('nextMode');
+    console.log('Upload.html loaded, nextMode from sessionStorage:', nextMode);
+
+    if (nextMode) {
+        // DO NOT redirect immediately - we need the user to upload/enter data first
+        // The sessionStorage value will be used after form submission
+        console.log('User came from signup/login with mode:', nextMode);
+    } else {
+        console.log('No nextMode found, user may have navigated directly or is continuing a session');
+    }
+});
+
 // State Management
 const state = {
     selectedFile: null,
-    currentChatId: null
+    currentChatId: null,
+    sessionId: null
 };
 
 // DOM Elements
@@ -102,19 +126,6 @@ submitBtn.addEventListener('click', submitPrompt);
 
 /**
  * Submits the prompt and/or file to backend
- * 
- * TODO: Backend Integration
- * Endpoint: POST /api/upload
- * Body: FormData with:
- *   - file: File (optional)
- *   - prompt: string
- *   - user_id: string
- * Returns: {
- *   success: boolean,
- *   chat_id: string,
- *   response: string,
- *   message: string
- * }
  */
 async function submitPrompt() {
     const prompt = promptInput.value.trim();
@@ -125,51 +136,101 @@ async function submitPrompt() {
         return;
     }
 
+    // Check authentication
+    if (!requireAuth()) {
+        return;
+    }
+
     try {
+        // Disable submit button during processing
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Processing...';
+
+        const userId = getUserId();
+        if (!userId) {
+            throw new Error('User not authenticated. Please login.');
+        }
+
+        // Get or create session
+        if (!state.sessionId) {
+            const session = await startSession();
+            state.sessionId = session.id;
+            setSessionId(session.id);
+        }
+
         console.log('Submitting:', {
             prompt: prompt,
-            file: state.selectedFile ? state.selectedFile.name : 'No file'
+            file: state.selectedFile ? state.selectedFile.name : 'No file',
+            sessionId: state.sessionId
         });
 
-        // TODO: Replace with actual API call
-        // const formData = new FormData();
-        // if (state.selectedFile) {
-        //     formData.append('file', state.selectedFile);
-        // }
-        // formData.append('prompt', prompt);
-        // formData.append('user_id', 'current_user_id'); // TODO: Get from auth
-        //
-        // const response = await fetch('/api/upload', {
-        //     method: 'POST',
-        //     body: formData
-        // });
-        // const data = await response.json();
+        // Handle file upload if file is selected
+        if (state.selectedFile) {
+            const formData = new FormData();
+            formData.append('file', state.selectedFile);
+            formData.append('user_id', userId);
+            formData.append('session_id', state.sessionId);
+            if (prompt) {
+                formData.append('description', prompt);
+            }
 
-        // For now, show placeholder response
-        const placeholderResponse = {
-            success: true,
-            chat_id: 'chat_' + Date.now(),
-            response: `Received your ${state.selectedFile ? 'file and ' : ''}prompt: "${prompt}". This will be processed by the backend!`,
-            message: 'Upload successful'
-        };
+            // Upload file to context endpoint
+            const uploadResponse = await apiCall(
+                CONFIG.ENDPOINTS.CONTEXT_UPLOAD,
+                {
+                    method: 'POST',
+                    body: formData
+                },
+                true // useFormData = true
+            );
 
-        console.log('Response:', placeholderResponse);
+            console.log('File uploaded:', uploadResponse);
+        }
 
-        // TODO: Display response in UI
-        // TODO: Add to chat history
-        // TODO: Navigate to chat view
+        // If there's a prompt, just store it for the ADHD/Deaf page to load
+        if (prompt) {
+            // Store the topic/prompt for the learning page
+            localStorage.setItem('current_topic', prompt);
+            console.log('Topic stored for learning page:', prompt);
+        }
 
         // Clear form
         clearForm();
 
-        // Show success message (temporary)
-        alert(placeholderResponse.response);
+        // Redirect based on user mode (the ADHD/Deaf page will load content)
+        const userMode = localStorage.getItem('user_mode') || 'adhd';
+
+        if (userMode === 'adhd') {
+            window.location.href = '/Html/ADHD.html';
+        } else if (userMode === 'deaf') {
+            window.location.href = '/Html/Deaf.html';
+        } else if (userMode === 'blind') {
+            window.location.href = '/Html/Blind.html';
+        } else {
+            // Default fallback
+            window.location.href = '/Html/ADHD.html';
+        }
 
     } catch (error) {
         console.error('Error submitting:', error);
-        // TODO: Show error message to user
-        alert('Error submitting. Please try again.');
+        alert(`Error: ${error.message}`);
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit';
+        updateSubmitButton();
     }
+}
+
+/**
+ * Get user info from backend (for interest_field, etc.)
+ * TODO: Create a user info endpoint or use existing user endpoint
+ */
+async function getUserInfo() {
+    // For now, return default values
+    // In production, this would fetch from /users/{user_id}
+    return {
+        interest_field: 'general',
+        preferred_language: 'en'
+    };
 }
 
 /**
@@ -303,14 +364,29 @@ function formatTimestamp(timestamp) {
 // Initialization
 // ============================================
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     console.log('Upload page loaded');
+
+    // Check authentication
+    if (!requireAuth()) {
+        return;
+    }
 
     // Initialize submit button state
     updateSubmitButton();
 
-    // Load past chats
-    loadPastChats();
+    // Start a new session when page loads
+    try {
+        const session = await startSession();
+        state.sessionId = session.id;
+        setSessionId(session.id);
+        console.log('Session started:', session.id);
+    } catch (error) {
+        console.error('Error starting session:', error);
+    }
+
+    // Load past chats (if endpoint exists)
+    // loadPastChats();
 });
 
 // ============================================

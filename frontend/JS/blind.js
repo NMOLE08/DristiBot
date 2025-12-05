@@ -7,16 +7,35 @@
 const state = {
     isListening: false,
     isSpeaking: false,
-    uploadedFile: null
+    uploadedFile: null,
+    sessionId: null,
+    mediaRecorder: null,
+    audioChunks: [],
+    currentAudio: null
 };
 
 // DOM Elements
 let micBtn, uploadBtn, fileInput, waveformContainer, statusText, srAnnouncements;
 
 // Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
+    // Check authentication
+    if (!requireAuth()) {
+        return;
+    }
+
     initializeElements();
     setupEventListeners();
+    
+    // Start session
+    try {
+        const sessionId = await getOrCreateSession();
+        state.sessionId = sessionId;
+        console.log('Blind mode session started:', sessionId);
+    } catch (error) {
+        console.error('Error starting session:', error);
+    }
+    
     announceToScreenReader('Welcome to Drishtikosh Voice Assistant. Press Tab to navigate, Space or Enter to activate controls.');
 });
 
@@ -78,27 +97,58 @@ function toggleVoiceAssistant() {
     }
 }
 
-function startListening() {
-    state.isListening = true;
+async function startListening() {
+    try {
+        // Request microphone access
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        state.isListening = true;
+        state.audioChunks = [];
 
-    // Update UI
-    micBtn.classList.add('active');
-    micBtn.setAttribute('aria-pressed', 'true');
-    micBtn.setAttribute('aria-label', 'Voice assistant active. Press Space or Enter to stop listening.');
+        // Create MediaRecorder
+        state.mediaRecorder = new MediaRecorder(stream);
+        
+        state.mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                state.audioChunks.push(event.data);
+            }
+        };
 
-    // Update status
-    updateStatus('Listening... Speak now');
-    announceToScreenReader('Microphone activated. Listening for your voice.');
+        state.mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(track => track.stop());
+            await processAudioRecording();
+        };
 
-    // TODO: Backend integration - Start Speech-to-Text
-    // This is where you'll call your backend STT service
-    console.log('🎤 Started listening for voice input');
+        // Start recording
+        state.mediaRecorder.start();
+        console.log('🎤 Started recording audio');
 
-    // Simulate listening (remove this when integrating backend)
-    simulateListening();
+        // Update UI
+        micBtn.classList.add('active');
+        micBtn.setAttribute('aria-pressed', 'true');
+        micBtn.setAttribute('aria-label', 'Voice assistant active. Press Space or Enter to stop listening.');
+
+        // Update status
+        updateStatus('Listening... Speak now');
+        announceToScreenReader('Microphone activated. Listening for your voice.');
+
+    } catch (error) {
+        console.error('Error accessing microphone:', error);
+        alert('Microphone access denied. Please allow microphone access to use voice assistant.');
+        state.isListening = false;
+    }
 }
 
 function stopListening() {
+    if (!state.isListening || !state.mediaRecorder) {
+        return;
+    }
+
+    // Stop recording
+    if (state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+    }
+
     state.isListening = false;
 
     // Update UI
@@ -110,42 +160,100 @@ function stopListening() {
     updateStatus('Processing...');
     announceToScreenReader('Stopped listening. Processing your request.');
 
-    // TODO: Backend integration - Stop Speech-to-Text
-    console.log('🛑 Stopped listening');
-
-    // Simulate processing and response
-    setTimeout(() => {
-        simulateBotResponse();
-    }, 1000);
+    console.log('🛑 Stopped recording');
 }
 
-function simulateListening() {
-    // Simulate listening for 3 seconds
-    setTimeout(() => {
-        if (state.isListening) {
-            stopListening();
+/**
+ * Process recorded audio and send to backend
+ */
+async function processAudioRecording() {
+    try {
+        if (state.audioChunks.length === 0) {
+            console.warn('No audio recorded');
+            return;
         }
-    }, 3000);
+
+        // Create audio blob
+        const audioBlob = new Blob(state.audioChunks, { type: 'audio/webm' });
+        
+        // Send to backend
+        const userId = getUserId();
+        const sessionId = state.sessionId || await getOrCreateSession();
+        state.sessionId = sessionId;
+
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'recording.webm');
+        formData.append('user_id', userId);
+
+        updateStatus('Sending to AI...');
+        announceToScreenReader('Sending your voice to AI assistant.');
+
+        const response = await apiCall(
+            `${CONFIG.ENDPOINTS.BLIND_ASSISTANT}/${sessionId}/blind-assistant`,
+            {
+                method: 'POST',
+                body: formData
+            },
+            true // useFormData
+        );
+
+        console.log('Backend response:', response);
+
+        // Display transcript
+        if (response.transcript) {
+            updateStatus(`You said: ${response.transcript}`);
+            announceToScreenReader(`You said: ${response.transcript}`);
+        }
+
+        // Play audio response if available
+        if (response.audio_url) {
+            const audioUrl = `${CONFIG.API_BASE_URL}${response.audio_url}`;
+            playAudioResponse(audioUrl, response.answer);
+        } else if (response.answer) {
+            // If no audio, use TTS or just display text
+            startBotSpeaking(response.answer);
+            setTimeout(() => {
+                stopBotSpeaking();
+            }, response.answer.length * 50); // Rough estimate
+        }
+
+    } catch (error) {
+        console.error('Error processing audio:', error);
+        alert(error.message || 'Failed to process audio. Please try again.');
+        updateStatus('Error processing audio. Please try again.');
+    }
 }
 
-function simulateBotResponse() {
-    // This simulates the bot speaking
-    // In production, this will be triggered by your backend TTS
-    const responses = [
-        'Hello! How can I help you learn today?',
-        'I\'m ready to assist you with your learning materials.',
-        'Please upload a document or ask me a question.',
-        'I\'m here to make learning accessible for you.'
-    ];
+/**
+ * Play audio response from backend
+ */
+function playAudioResponse(audioUrl, text) {
+    if (state.currentAudio) {
+        state.currentAudio.pause();
+        state.currentAudio = null;
+    }
 
-    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+    state.currentAudio = new Audio(audioUrl);
+    
+    startBotSpeaking(text);
 
-    startBotSpeaking(randomResponse);
-
-    // Simulate speech duration
-    setTimeout(() => {
+    state.currentAudio.onended = () => {
         stopBotSpeaking();
-    }, 3000);
+        state.currentAudio = null;
+    };
+
+    state.currentAudio.onerror = (error) => {
+        console.error('Error playing audio:', error);
+        stopBotSpeaking();
+        // Fallback: announce text
+        announceToScreenReader(text);
+    };
+
+    state.currentAudio.play().catch(error => {
+        console.error('Error playing audio:', error);
+        stopBotSpeaking();
+        announceToScreenReader(text);
+    });
 }
 
 // ============================================
@@ -180,7 +288,7 @@ function stopBotSpeaking() {
 // ============================================
 // FILE UPLOAD FUNCTIONS
 // ============================================
-function handleFileUpload(event) {
+async function handleFileUpload(event) {
     const file = event.target.files[0];
 
     if (!file) {
@@ -196,18 +304,39 @@ function handleFileUpload(event) {
     // Update status
     updateStatus(`Uploaded: ${file.name}`);
 
-    // TODO: Backend integration - Send file to backend for processing
-    console.log('📁 File uploaded:', file.name, file.type, file.size);
+    try {
+        // Upload file to backend
+        const userId = getUserId();
+        const sessionId = state.sessionId || await getOrCreateSession();
+        state.sessionId = sessionId;
 
-    // Simulate bot response about the upload
-    setTimeout(() => {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('user_id', userId);
+        formData.append('session_id', sessionId);
+
+        const response = await apiCall(
+            CONFIG.ENDPOINTS.CONTEXT_UPLOAD,
+            {
+                method: 'POST',
+                body: formData
+            },
+            true // useFormData
+        );
+
+        console.log('File uploaded to backend:', response);
+
         const uploadMessage = `I've received your file: ${file.name}. I'm ready to help you learn from this content. What would you like to know?`;
         startBotSpeaking(uploadMessage);
 
         setTimeout(() => {
             stopBotSpeaking();
         }, 4000);
-    }, 1000);
+
+    } catch (error) {
+        console.error('Error uploading file:', error);
+        alert(error.message || 'Failed to upload file. Please try again.');
+    }
 }
 
 function formatFileSize(bytes) {
@@ -275,38 +404,18 @@ function onBackendTTSComplete() {
 }
 
 /**
- * Call this function to send uploaded file to backend
- * @param {File} file - The uploaded file
+ * Send uploaded file to backend (already integrated in handleFileUpload)
  */
 async function sendFileToBackend(file) {
-    // TODO: Implement your backend API call here
-    console.log('Sending file to backend:', file.name);
-
-    // Example:
-    // const formData = new FormData();
-    // formData.append('file', file);
-    // const response = await fetch('/api/upload', {
-    //     method: 'POST',
-    //     body: formData
-    // });
-    // return response.json();
+    return handleFileUpload({ target: { files: [file] } });
 }
 
 /**
- * Call this function to send voice query to backend
- * @param {string} query - The user's voice query
+ * Send voice query to backend (already integrated in processAudioRecording)
  */
 async function sendVoiceQueryToBackend(query) {
-    // TODO: Implement your backend API call here
-    console.log('Sending query to backend:', query);
-
-    // Example:
-    // const response = await fetch('/api/query', {
-    //     method: 'POST',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify({ query })
-    // });
-    // return response.json();
+    // This is handled automatically when audio is recorded and processed
+    console.log('Voice query will be processed from audio recording');
 }
 
 // ============================================

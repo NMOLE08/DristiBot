@@ -7,7 +7,10 @@ const state = {
     currentLessonId: 1,
     audioPlaying: false,
     selectedOption: null,
-    lessonData: null
+    lessonData: null,
+    sessionId: null,
+    currentTopic: 'Newton\'s laws', // Default topic
+    currentQuiz: null
 };
 
 // DOM Elements
@@ -127,32 +130,404 @@ Summary: Things keep doing their thing until forced to stop.`,
 };
 
 /**
- * Loads lesson content from backend
- * @param {number} lessonId - The ID of the lesson to load
- * 
- * TODO: Backend Integration
- * Endpoint: GET /api/lessons/:lessonId
- * Returns: { image_url, explanation_text, mcq: { question, options, correct_answer } }
+ * Load image and quiz only (when explanation is already provided from Upload.html)
  */
-async function loadLesson(lessonId) {
+async function loadLessonWithoutExplanation(topic = null) {
+    if (!requireAuth()) {
+        return;
+    }
+
     try {
-        // TODO: Replace with actual API call
-        // const response = await fetch(`/api/lessons/${lessonId}`);
-        // const data = await response.json();
+        const userId = getUserId();
+        const sessionId = await getOrCreateSession();
+        state.sessionId = sessionId;
 
-        // Using dummy data for now
-        const data = dummyLessons[lessonId] || dummyLessons[1];
+        // Get topic from parameter, state, or use current
+        const topicToLoad = topic || state.currentTopic || 'General Knowledge';
 
-        state.lessonData = data;
+        // Get user info for interest_field and other details
+        const userInfo = getUserInfo();
+        const userMode = getUserMode();
+        const interestField = userInfo?.interest_field || 'general';
+
+        console.log('Loading image and quiz with:', { topicToLoad, interestField, userMode });
+
+        // Load image
+        const imageRequest = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: topicToLoad,
+            language: 'en',
+            interest_field: interestField
+        };
+
+        const imageResponse = await apiCall(
+            CONFIG.ENDPOINTS.BRAIN_IMAGE,
+            {
+                method: 'POST',
+                body: JSON.stringify(imageRequest)
+            }
+        );
+
+        // Load quiz
+        const quizRequest = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: topicToLoad,
+            explanation_text: state.lessonData?.explanation_text || 'See above for context',
+            num_questions: 5,
+            difficulty: 'medium',
+            language: 'en',
+            interest_field: interestField,
+            tts: true
+        };
+
+        const quizResponse = await apiCall(
+            CONFIG.ENDPOINTS.BRAIN_QUIZ,
+            {
+                method: 'POST',
+                body: JSON.stringify(quizRequest)
+            }
+        );
+
+        // Update lesson data with image and quiz
+        state.lessonData.image_url = imageResponse.image_url || '../assets/AI_generated_image.png';
+        state.lessonData.mcq = quizResponse.questions && quizResponse.questions.length > 0 ? {
+            question: quizResponse.questions[0].question,
+            options: Object.entries(quizResponse.questions[0].options).map(([id, text]) => ({
+                id: id,
+                text: text
+            })),
+            correct_answer: quizResponse.questions[0].correct_option,
+            explanation: quizResponse.questions[0].explanation
+        } : null;
+
+        state.currentQuiz = quizResponse.questions || [];
+
+        // Update UI with new image and quiz
+        lessonImage.src = state.lessonData.image_url;
+        updateMCQ(state.lessonData.mcq);
+
+    } catch (error) {
+        console.error('Error loading image and quiz:', error);
+        // Don't alert here, just log - content might still display from Upload
+    }
+}
+
+/**
+ * Loads lesson content from backend
+ * @param {string} topic - The topic to learn about
+ */
+async function loadLesson(topic = null) {
+    if (!requireAuth()) {
+        return;
+    }
+
+    try {
+        const userId = getUserId();
+        const sessionId = await getOrCreateSession();
+        state.sessionId = sessionId;
+
+        // Get topic from parameter, state, or localStorage (from Upload.html)
+        const topicToLoad = topic || state.currentTopic;
+
+        // Get user info for interest_field and other details
+        const userInfo = getUserInfo();
+        const userMode = getUserMode();
+        const interestField = userInfo?.interest_field || 'general';
+
+        console.log('Loading lesson with:', { topicToLoad, interestField, userMode });
+
+        // Load explanation
+        const explanationRequest = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: topicToLoad,
+            language: 'en',
+            interest_field: interestField,
+            tts: true // Enable TTS for ADHD
+        };
+
+        const explanationResponse = await apiCall(
+            CONFIG.ENDPOINTS.BRAIN_EXPLANATION,
+            {
+                method: 'POST',
+                body: JSON.stringify(explanationRequest)
+            }
+        );
+
+        // Load image
+        const imageRequest = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: topicToLoad,
+            language: 'en',
+            interest_field: interestField
+        };
+
+        const imageResponse = await apiCall(
+            CONFIG.ENDPOINTS.BRAIN_IMAGE,
+            {
+                method: 'POST',
+                body: JSON.stringify(imageRequest)
+            }
+        );
+
+        // Load quiz
+        const quizRequest = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: topicToLoad,
+            explanation_text: explanationResponse.explanation,
+            num_questions: 5,
+            difficulty: 'medium',
+            language: 'en',
+            interest_field: interestField,
+            tts: true
+        };
+
+        const quizResponse = await apiCall(
+            CONFIG.ENDPOINTS.BRAIN_QUIZ,
+            {
+                method: 'POST',
+                body: JSON.stringify(quizRequest)
+            }
+        );
+
+        // Construct lesson data
+        const lessonData = {
+            image_url: imageResponse.image_url || '../assets/AI_generated_image.png',
+            explanation_text: explanationResponse.explanation,
+            audio_url: explanationResponse.audio_url,
+            mcq: quizResponse.questions && quizResponse.questions.length > 0 ? {
+                question: quizResponse.questions[0].question,
+                options: Object.entries(quizResponse.questions[0].options).map(([id, text]) => ({
+                    id: id,
+                    text: text
+                })),
+                correct_answer: quizResponse.questions[0].correct_option,
+                explanation: quizResponse.questions[0].explanation
+            } : null
+        };
+
+        state.lessonData = lessonData;
         state.currentLessonId = lessonId;
 
         // Update UI
-        updateLessonUI(data);
+        updateLessonUI(lessonData);
 
     } catch (error) {
         console.error('Error loading lesson:', error);
-        // TODO: Show error message to user
+        alert('Failed to load lesson. Please try again.');
     }
+}
+
+/**
+ * Plays audio from URL (if available)
+ */
+function playAudio(audioUrl) {
+    if (!audioUrl) return;
+
+    const audio = new Audio(audioUrl);
+    audio.play().catch(err => {
+        console.error('Error playing audio:', err);
+    });
+}
+
+// ============================================
+// Backend Integration Functions
+// ============================================
+
+/**
+ * Load lesson content from backend API
+ */
+async function loadLessonFromBackend(topic) {
+    try {
+        console.log('🔵 [DEBUG] === loadLessonFromBackend START ===');
+        console.log('🔵 [DEBUG] Topic:', topic);
+
+        const userId = getUserId();
+        console.log('🔵 [DEBUG] User ID:', userId);
+
+        const authToken = localStorage.getItem('auth_token');
+        console.log('🔵 [DEBUG] Auth token:', authToken ? 'Present' : 'Missing');
+
+        const sessionId = state.sessionId || localStorage.getItem('current_session_id');
+        console.log('🔵 [DEBUG] Session ID:', sessionId);
+
+        if (!authToken || !sessionId) {
+            console.error('🔴 [DEBUG] Missing auth token or session ID');
+            console.error('🔴 [DEBUG] authToken:', !!authToken, 'sessionId:', !!sessionId);
+            return;
+        }
+
+        const requestBody = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: topic,
+            language: 'en',
+            interest_field: localStorage.getItem('interest_field') || 'general',
+            context: null,
+            tts: false
+        };
+        console.log('🔵 [DEBUG] Request body:', JSON.stringify(requestBody, null, 2));
+
+        // Call backend explanation endpoint
+        console.log('🔵 [DEBUG] Calling backend API:', `${CONFIG.API_BASE_URL}/brain/explanation`);
+        const response = await fetch(`${CONFIG.API_BASE_URL}/brain/explanation`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${authToken}`
+            },
+            body: JSON.stringify(requestBody)
+        });
+
+        console.log('🔵 [DEBUG] Response status:', response.status);
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('🔴 [DEBUG] Backend error response:', errorText);
+            throw new Error(`Backend error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('✅ [DEBUG] Received explanation from backend');
+        console.log('🔵 [DEBUG] Response data keys:', Object.keys(data));
+        console.log('🔵 [DEBUG] Has image_url:', !!data.image_url);
+        console.log('🔵 [DEBUG] Has explanation:', !!data.explanation);
+        console.log('🔵 [DEBUG] Has quiz:', !!data.quiz);
+
+        // Update lesson image if provided
+        if (data.image_url) {
+            console.log('🔵 [DEBUG] Setting image URL:', `${CONFIG.API_BASE_URL}${data.image_url}`);
+            lessonImage.src = `${CONFIG.API_BASE_URL}${data.image_url}`;
+            lessonImage.onerror = () => {
+                console.warn('⚠️ [DEBUG] Image failed to load, using default');
+                lessonImage.src = '../assets/AI_generated_image.png';
+            };
+        } else {
+            console.log('⚠️ [DEBUG] No image URL in response');
+        }
+
+        // Display the explanation with bionic text
+        console.log('🔵 [DEBUG] Converting to bionic text...');
+        const bionicHTML = bionicText(data.explanation, 0.35);
+        console.log('🔵 [DEBUG] Setting bionicTextArea innerHTML');
+        bionicTextArea.innerHTML = bionicHTML;
+        console.log('✅ [DEBUG] Explanation displayed');
+
+        // Load quiz if available
+        if (data.quiz && data.quiz.question) {
+            console.log('🔵 [DEBUG] Quiz provided in response, displaying...');
+            displayQuizFromBackend(data.quiz);
+        } else {
+            console.log('🔵 [DEBUG] No quiz in response, generating separately...');
+            // Generate quiz separately
+            await loadQuizFromBackend(topic, data.explanation);
+        }
+
+        console.log('✅ [DEBUG] Content loaded and displayed');
+        console.log('🔵 [DEBUG] === loadLessonFromBackend END ===');
+
+    } catch (error) {
+        console.error('🔴 [DEBUG] Error loading from backend:', error);
+        console.error('🔴 [DEBUG] Error stack:', error.stack);
+        alert('Failed to load lesson. Please try again.');
+    }
+}
+
+/**
+ * Load quiz from backend
+ */
+async function loadQuizFromBackend(topic, explanationText) {
+    try {
+        const userId = getUserId();
+        const authToken = localStorage.getItem('auth_token');
+        const sessionId = state.sessionId;
+
+        const response = await fetch(`${CONFIG.API_BASE_URL}/brain/quiz`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${authToken}`
+            },
+            body: JSON.stringify({
+                user_id: userId,
+                session_id: sessionId,
+                topic: topic,
+                explanation_text: explanationText,
+                num_questions: 1,
+                difficulty: 'medium',
+                language: 'en',
+                interest_field: localStorage.getItem('interest_field') || 'general',
+                tts: false
+            })
+        });
+
+        if (!response.ok) {
+            console.warn('Quiz generation failed');
+            return;
+        }
+
+        const data = await response.json();
+        if (data.questions && data.questions.length > 0) {
+            // Convert backend format to frontend format
+            const quiz = data.questions[0];
+            const formattedQuiz = {
+                question: quiz.question,
+                options: Object.entries(quiz.options).map(([id, text]) => ({ id, text })),
+                correct_answer: quiz.correct_option
+            };
+            displayQuizFromBackend(formattedQuiz);
+        }
+    } catch (error) {
+        console.error('Error loading quiz:', error);
+    }
+}
+
+/**
+ * Display quiz from backend on the page
+ */
+function displayQuizFromBackend(quiz) {
+    // Display question
+    questionBox.textContent = quiz.question;
+
+    // Clear previous options
+    optionsContainer.innerHTML = '';
+
+    // Create option buttons
+    quiz.options.forEach(option => {
+        const optionBtn = document.createElement('button');
+        optionBtn.className = 'quiz-option';
+        optionBtn.textContent = `${option.id}. ${option.text}`;
+        optionBtn.dataset.option = option.id;
+
+        optionBtn.addEventListener('click', () => {
+            // Remove previous selection
+            document.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+
+            // Mark as selected
+            optionBtn.classList.add('selected');
+            state.selectedOption = option.id;
+
+            // Check if correct
+            const isCorrect = option.id === quiz.correct_answer;
+            if (isCorrect) {
+                optionBtn.classList.add('correct');
+                console.log('✅ Correct answer!');
+            } else {
+                optionBtn.classList.add('incorrect');
+                console.log('❌ Incorrect answer');
+            }
+        });
+
+        optionsContainer.appendChild(optionBtn);
+    });
+
+    // Store quiz in state
+    state.lessonData = { ...state.lessonData, mcq: quiz };
 }
 
 /**
@@ -177,6 +552,12 @@ function updateLessonUI(data) {
  * Updates the MCQ section
  */
 function updateMCQ(mcq) {
+    if (!mcq) {
+        questionBox.textContent = 'No quiz available for this topic.';
+        optionsContainer.innerHTML = '';
+        return;
+    }
+
     // Update question
     questionBox.textContent = mcq.question;
 
@@ -213,31 +594,33 @@ function selectOption(optionId, btnElement) {
 }
 
 /**
- * Submits the selected answer to backend
- * 
- * TODO: Backend Integration
- * Endpoint: POST /api/lessons/:lessonId/submit-answer
- * Body: { selected_option: string, user_id: string }
- * Returns: { correct: boolean, feedback: string }
+ * Submits the selected answer
  */
 async function submitAnswer(selectedOption) {
     try {
-        // TODO: Replace with actual API call
-        // const response = await fetch(`/api/lessons/${state.currentLessonId}/submit-answer`, {
-        //     method: 'POST',
-        //     headers: { 'Content-Type': 'application/json' },
-        //     body: JSON.stringify({
-        //         selected_option: selectedOption,
-        //         user_id: 'current_user_id' // TODO: Get from auth
-        //     })
-        // });
-        // const result = await response.json();
+        if (!state.lessonData || !state.lessonData.mcq) {
+            return;
+        }
 
-        // For now, just check against dummy data
         const isCorrect = selectedOption === state.lessonData.mcq.correct_answer;
-        console.log(`Answer ${selectedOption} is ${isCorrect ? 'correct' : 'incorrect'}`);
 
-        // TODO: Show feedback to user
+        // Show visual feedback
+        const selectedBtn = document.querySelector(`[data-option-id="${selectedOption}"]`);
+        if (selectedBtn) {
+            if (isCorrect) {
+                selectedBtn.classList.add('correct');
+                alert(`Correct! ${state.lessonData.mcq.explanation || 'Well done!'}`);
+            } else {
+                selectedBtn.classList.add('incorrect');
+                const correctBtn = document.querySelector(`[data-option-id="${state.lessonData.mcq.correct_answer}"]`);
+                if (correctBtn) {
+                    correctBtn.classList.add('correct');
+                }
+                alert(`Incorrect. The correct answer is ${state.lessonData.mcq.correct_answer}. ${state.lessonData.mcq.explanation || ''}`);
+            }
+        }
+
+        console.log(`Answer ${selectedOption} is ${isCorrect ? 'correct' : 'incorrect'}`);
 
     } catch (error) {
         console.error('Error submitting answer:', error);
@@ -249,33 +632,23 @@ async function submitAnswer(selectedOption) {
 // ============================================
 
 /**
- * Navigates to previous lesson
- * 
- * TODO: Backend Integration
- * Endpoint: GET /api/lessons/:lessonId/navigate?direction=prev
- * Returns: { lesson_id, image_url, explanation_text, mcq }
+ * Navigates to previous lesson (for now, just reloads current)
  */
 function navigatePrev() {
-    // TODO: Replace with actual API call
-    // For now, just decrement lesson ID
-    const prevId = Math.max(1, state.currentLessonId - 1);
-    if (prevId !== state.currentLessonId) {
-        loadLesson(prevId);
-    }
+    // For now, reload current lesson
+    // In future, could implement topic history
+    loadLesson(state.currentTopic);
 }
 
 /**
- * Navigates to next lesson
- * 
- * TODO: Backend Integration
- * Endpoint: GET /api/lessons/:lessonId/navigate?direction=next
- * Returns: { lesson_id, image_url, explanation_text, mcq }
+ * Navigates to next lesson (for now, prompts for new topic)
  */
 function navigateNext() {
-    // TODO: Replace with actual API call
-    // For now, just increment lesson ID
-    const nextId = state.currentLessonId + 1;
-    loadLesson(nextId);
+    const newTopic = prompt('Enter a new topic to learn about:');
+    if (newTopic && newTopic.trim()) {
+        state.currentTopic = newTopic.trim();
+        loadLesson(newTopic.trim());
+    }
 }
 
 // ============================================
@@ -283,46 +656,62 @@ function navigateNext() {
 // ============================================
 
 /**
- * Submits cheat code query to Google AI / Vertex AI
- * 
- * TODO: Backend Integration
- * Endpoint: POST /api/ai/cheat-code
- * Body: { query: string, lesson_id: number, user_id: string }
- * Returns: { response: string, success: boolean }
+ * Submits cheat code query to backend for AI explanation
  */
 async function submitCheatCode(query) {
+    if (!requireAuth()) {
+        return;
+    }
+
     try {
         console.log('Submitting cheat code query:', query);
 
-        // TODO: Replace with actual API call to Google AI / Vertex AI
-        // const response = await fetch('/api/ai/cheat-code', {
-        //     method: 'POST',
-        //     headers: { 'Content-Type': 'application/json' },
-        //     body: JSON.stringify({
-        //         query: query,
-        //         lesson_id: state.currentLessonId,
-        //         user_id: 'current_user_id', // TODO: Get from auth
-        //         context: state.lessonData?.explanation_text || ''
-        //     })
-        // });
-        // const data = await response.json();
+        const authToken = localStorage.getItem('auth_token');
+        const sessionId = localStorage.getItem('current_session_id');
 
-        // For now, show a placeholder response
-        const placeholderResponse = `AI Response: I understand you're asking about "${query}". This feature will connect to Google AI/Vertex AI to provide helpful explanations and hints!`;
+        if (!authToken) {
+            console.error('No auth token found');
+            return;
+        }
+
+        // Call backend API
+        const response = await fetch(`${CONFIG.API_BASE_URL}/brain/explanation`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${authToken}`
+            },
+            body: JSON.stringify({
+                session_id: sessionId || 'default_session',
+                query: query,
+                context_id: state.lessonData?.context_id || null
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to get response: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('Cheat code response:', data);
 
         // Display the response in the bionic text area
-        const bionicHTML = bionicText(placeholderResponse, 0.35);
+        const bionicHTML = bionicText(data.explanation || 'No response available', 0.35);
         bionicTextArea.innerHTML = bionicHTML;
+
+        // Update image if provided
+        if (data.image_url) {
+            lessonImage.src = data.image_url;
+        }
 
         // Clear the input
         cheatCodeInput.value = '';
 
-        // TODO: Show success message to user
         console.log('Cheat code response displayed');
 
     } catch (error) {
         console.error('Error submitting cheat code:', error);
-        // TODO: Show error message to user
+        alert('Failed to get AI response. Please try again.');
     }
 }
 
@@ -351,14 +740,69 @@ cheatCodeInput.addEventListener('keypress', (e) => {
 // Initialization
 // ============================================
 
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('ADHD Learning Page Loaded');
+document.addEventListener('DOMContentLoaded', async () => {
+    console.log('🔵 [DEBUG] DOMContentLoaded event fired');
+    console.log('🔵 [DEBUG] ADHD Learning Page Loaded');
+
+    // Check authentication
+    console.log('🔵 [DEBUG] Checking authentication...');
+    if (!requireAuth()) {
+        console.log('🔴 [DEBUG] Authentication failed, returning');
+        return;
+    }
+    console.log('✅ [DEBUG] Authentication passed');
+
+    // Check if we have context from Upload.html
+    const lastExplanation = localStorage.getItem('last_explanation');
+    console.log('🔵 [DEBUG] lastExplanation from localStorage:', lastExplanation ? 'Found' : 'Not found');
+    if (lastExplanation) {
+        try {
+            const explanation = JSON.parse(lastExplanation);
+            // Use the explanation data if available
+            console.log('🔵 [DEBUG] Using explanation from Upload:', explanation);
+            // Update the state with the topic and explanation
+            if (explanation.explanation) {
+                state.currentTopic = explanation.topic || 'New Topic';
+                // Store the explanation in state so loadLesson knows to use it
+                state.lessonData = {
+                    explanation_text: explanation.explanation,
+                    audio_url: explanation.audio_url
+                };
+            }
+            // Clear the stored explanation so it's not reused on next visit
+            localStorage.removeItem('last_explanation');
+        } catch (error) {
+            console.error('🔴 [DEBUG] Error parsing stored explanation:', error);
+        }
+    }
 
     // Initialize audio
+    console.log('🔵 [DEBUG] Initializing audio...');
     initAudio();
+    console.log('✅ [DEBUG] Audio initialized');
 
-    // Load first lesson
-    loadLesson(1);
+    // Start session if not already started
+    try {
+        console.log('🔵 [DEBUG] Creating/getting session...');
+        const sessionId = await getOrCreateSession();
+        console.log('✅ [DEBUG] Session ID obtained:', sessionId);
+        state.sessionId = sessionId;
+
+        // Get topic from localStorage or use default
+        const topic = localStorage.getItem('current_topic') || state.currentTopic;
+        console.log('🔵 [DEBUG] Topic to load:', topic);
+
+        // Load from backend
+        console.log('🔵 [DEBUG] Calling loadLessonFromBackend with topic:', topic);
+        await loadLessonFromBackend(topic);
+        console.log('✅ [DEBUG] loadLessonFromBackend completed successfully');
+    } catch (error) {
+        console.error('🔴 [DEBUG] Error in session/backend loading:', error);
+        console.error('🔴 [DEBUG] Error stack:', error.stack);
+        // Fallback to dummy data
+        console.log('🔵 [DEBUG] Falling back to dummy data');
+        loadLesson();
+    }
 });
 
 // ============================================
@@ -367,7 +811,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /*
 BACKEND ENDPOINTS NEEDED:
-
+ 
 1. GET /api/lessons/:lessonId
    - Returns lesson content including image URL, explanation text, and MCQ
    - Response format:
@@ -385,11 +829,11 @@ BACKEND ENDPOINTS NEEDED:
          "correct_answer": "string"
        }
      }
-
+ 
 2. GET /api/lessons/:lessonId/navigate?direction=prev|next
    - Returns the previous or next lesson
    - Response format: Same as above
-
+ 
 3. POST /api/lessons/:lessonId/submit-answer
    - Submits user's answer
    - Request body:
@@ -402,7 +846,7 @@ BACKEND ENDPOINTS NEEDED:
        "correct": boolean,
        "feedback": "string"
      }
-
+ 
 NOTES:
 - All TODO comments in this file mark places where backend integration is needed
 - The bionic text conversion happens on the frontend
@@ -502,35 +946,35 @@ function initPowerUpModal() {
     const overlay = document.getElementById('powerupOverlay');
     const modal = document.getElementById('powerupModal');
     const input = document.getElementById('powerupInput');
-    
+
     // Focus on input when page loads
     setTimeout(() => {
         input.focus();
     }, 300);
-    
+
     // Handle Enter key press
     input.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             const breakActivity = input.value.trim();
-            
+
             if (breakActivity) {
                 // Store the break activity
                 localStorage.setItem('adhd_break_activity', breakActivity);
                 console.log('Break activity saved:', breakActivity);
-                
+
                 // Animate modal vanishing into progress bar
                 modal.classList.add('vanish');
-                
+
                 // Hide overlay after animation
                 setTimeout(() => {
                     overlay.classList.add('hide');
-                    
+
                     // Remove from DOM after fade out
                     setTimeout(() => {
                         overlay.style.display = 'none';
                     }, 500);
                 }, 600);
-                
+
                 // TODO: Send to backend
                 // sendBreakActivityToBackend(breakActivity);
             } else {

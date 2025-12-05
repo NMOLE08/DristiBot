@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Diagnostic Tool</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+        }
+
+        h1 {
+            color: #4ec9b0;
+            text-align: center;
+        }
+
+        .test-section {
+            background: #252526;
+            padding: 15px;
+            margin: 15px 0;
+            border-left: 4px solid #007acc;
+            border-radius: 4px;
+        }
+
+        .test-title {
+            color: #4ec9b0;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            background: #1e1e1e;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .success {
+            color: #4ec9b0;
+        }
+
+        .error {
+            color: #f48771;
+        }
+
+        .warning {
+            color: #dcdcaa;
+        }
+
+        .info {
+            color: #9cdcfe;
+        }
+
+        button {
+            background: #007acc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #005a9e;
+        }
+
+        #results {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .json-output {
+            background: #1e1e1e;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 Drishtikosh Frontend Diagnostic Tool</h1>
+
+    <div class="test-section">
+        <div class="test-title">Control Panel</div>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="testLocalStorage()">Test localStorage</button>
+        <button onclick="testAuth()">Test Authentication</button>
+        <button onclick="testSession()">Test Session</button>
+        <button onclick="testBackendCall()">Test Backend Call</button>
+        <button onclick="clearAll()">Clear Results</button>
+    </div>
+
+    <div class="test-section">
+        <div class="test-title">Test Results</div>
+        <div id="results" class="test-result">
+            Click "Run All Tests" to begin diagnostics...
+        </div>
+    </div>
+
+    <script src="../JS/config.js"></script>
+    <script src="../JS/auth.js"></script>
+
+    <script>
+        let output = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const colors = {
+                success: 'success',
+                error: 'error',
+                warning: 'warning',
+                info: 'info'
+            };
+            output.push(`<span class="${colors[type]}">[${timestamp}] ${message}</span>`);
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            document.getElementById('results').innerHTML = output.join('\n');
+        }
+
+        function clearAll() {
+            output = [];
+            updateDisplay();
+        }
+
+        async function runAllTests() {
+            clearAll();
+            log('='.repeat(60), 'info');
+            log('STARTING DIAGNOSTIC TESTS', 'info');
+            log('='.repeat(60), 'info');
+
+            try {
+                await testLocalStorage();
+                await testAuth();
+                await testSession();
+                await testBackendCall();
+
+                log('='.repeat(60), 'success');
+                log('ALL TESTS COMPLETED', 'success');
+                log('='.repeat(60), 'success');
+            } catch (error) {
+                log(`Fatal error: ${error.message}`, 'error');
+                log(error.stack, 'error');
+            }
+        }
+
+        function testLocalStorage() {
+            log('\n--- Test 1: LocalStorage Check ---', 'warning');
+
+            const items = [
+                'auth_token',
+                'current_user_id',
+                'user_mode',
+                'current_session_id',
+                'current_topic',
+                'last_explanation'
+            ];
+
+            let foundCount = 0;
+            items.forEach(item => {
+                const value = localStorage.getItem(item);
+                if (value) {
+                    foundCount++;
+                    const displayValue = item === 'auth_token' ?
+                        value.substring(0, 20) + '...' :
+                        value.length > 50 ? value.substring(0, 50) + '...' : value;
+                    log(`✅ ${item}: ${displayValue}`, 'success');
+                } else {
+                    log(`❌ ${item}: NOT FOUND`, 'error');
+                }
+            });
+
+            log(`\nFound ${foundCount}/${items.length} items in localStorage`,
+                foundCount === items.length ? 'success' : 'warning');
+
+            return foundCount;
+        }
+
+        async function testAuth() {
+            log('\n--- Test 2: Authentication Check ---', 'warning');
+
+            const token = localStorage.getItem('auth_token');
+            const userId = localStorage.getItem('current_user_id');
+
+            if (!token) {
+                log('❌ No auth token found', 'error');
+                log('   Action needed: Login first', 'warning');
+                return false;
+            }
+
+            if (!userId) {
+                log('❌ No user ID found', 'error');
+                return false;
+            }
+
+            log(`✅ Auth token present: ${token.substring(0, 30)}...`, 'success');
+            log(`✅ User ID: ${userId}`, 'success');
+
+            // Test if token is valid by calling a protected endpoint
+            try {
+                const response = await fetch(`${CONFIG.API_BASE_URL}/session/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        mode: 'adhd'
+                    })
+                });
+
+                if (response.status === 401) {
+                    log('❌ Token is invalid or expired', 'error');
+                    log('   Action needed: Login again', 'warning');
+                    return false;
+                }
+
+                log('✅ Token is valid', 'success');
+                return true;
+            } catch (error) {
+                log(`❌ Auth test error: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function testSession() {
+            log('\n--- Test 3: Session Creation Test ---', 'warning');
+
+            const token = localStorage.getItem('auth_token');
+            const userId = localStorage.getItem('current_user_id');
+
+            if (!token || !userId) {
+                log('⚠️  Skipping - no valid credentials', 'warning');
+                return null;
+            }
+
+            try {
+                log('Calling /session/start...', 'info');
+                const response = await fetch(`${CONFIG.API_BASE_URL}/session/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        mode: 'adhd'
+                    })
+                });
+
+                log(`Response status: ${response.status}`, 'info');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ Session creation failed: ${response.status}`, 'error');
+                    log(`Error: ${errorText}`, 'error');
+                    return null;
+                }
+
+                const data = await response.json();
+                log('✅ Session created successfully', 'success');
+                log(`Session ID: ${data.id || data.session_id}`, 'success');
+                log(`Response keys: ${Object.keys(data).join(', ')}`, 'info');
+
+                // IMPORTANT CHECK
+                if (data.id && !data.session_id) {
+                    log('⚠️  CRITICAL: Backend returns "id" not "session_id"', 'warning');
+                    log('   Frontend must use response.id', 'warning');
+                }
+
+                return data.id || data.session_id;
+            } catch (error) {
+                log(`❌ Session error: ${error.message}`, 'error');
+                log(error.stack, 'error');
+                return null;
+            }
+        }
+
+        async function testBackendCall() {
+            log('\n--- Test 4: Backend Explanation Call ---', 'warning');
+
+            const token = localStorage.getItem('auth_token');
+            const userId = localStorage.getItem('current_user_id');
+
+            if (!token || !userId) {
+                log('⚠️  Skipping - no valid credentials', 'warning');
+                return null;
+            }
+
+            // Create session first
+            log('Creating session...', 'info');
+            const sessionResponse = await fetch(`${CONFIG.API_BASE_URL}/session/start`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    user_id: userId,
+                    mode: 'adhd'
+                })
+            });
+
+            const sessionData = await sessionResponse.json();
+            const sessionId = sessionData.id || sessionData.session_id;
+            log(`Session ID: ${sessionId}`, 'info');
+
+            // Test explanation
+            try {
+                const requestBody = {
+                    user_id: userId,
+                    session_id: sessionId,
+                    topic: 'Test Topic',
+                    language: 'en',
+                    interest_field: 'general',
+                    context: null,
+                    tts: false
+                };
+
+                log('Calling /brain/explanation...', 'info');
+                log(`Request body: ${JSON.stringify(requestBody, null, 2)}`, 'info');
+
+                const response = await fetch(`${CONFIG.API_BASE_URL}/brain/explanation`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                log(`Response status: ${response.status}`, 'info');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ Explanation failed: ${response.status}`, 'error');
+                    log(`Error: ${errorText}`, 'error');
+                    return null;
+                }
+
+                const data = await response.json();
+                log('✅ Explanation received successfully', 'success');
+                log(`Response keys: ${Object.keys(data).join(', ')}`, 'info');
+                log(`Has explanation: ${!!data.explanation}`, 'info');
+                log(`Explanation length: ${data.explanation?.length || 0} chars`, 'info');
+                log(`Has image_url: ${!!data.image_url}`, 'info');
+                log(`Image URL: ${data.image_url || 'None'}`, 'info');
+                log(`Has quiz: ${!!data.quiz}`, 'info');
+
+                return data;
+            } catch (error) {
+                log(`❌ Backend call error: ${error.message}`, 'error');
+                log(error.stack, 'error');
+                return null;
+            }
+        }
+
+        // Auto-run on page load
+        log('Diagnostic tool loaded. Click "Run All Tests" to begin.', 'info');
+    </script>
+</body>
+
+</html>
