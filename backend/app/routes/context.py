@@ -54,7 +54,15 @@ async def upload_context_file(
     
     logger.info(f"Context file uploaded: {file.filename} ({len(content)} bytes)")
     
-    # Store metadata in database (actual file would be in cloud storage)
+    # Try to decode content as text
+    text_content = None
+    try:
+        text_content = content.decode('utf-8')
+    except:
+        # If binary/PDF, we would need a parser. For now, just store description.
+        logger.warning(f"Could not decode file {file.filename} as text")
+    
+    # Store metadata and content in database
     context_doc = {
         "user_id": user_id,
         "session_id": session_id,
@@ -62,6 +70,7 @@ async def upload_context_file(
         "content_type": file.content_type,
         "size_bytes": len(content),
         "description": description,
+        "text_content": text_content,  # Store the actual text
         "uploaded_at": datetime.utcnow(),
         # In production, would store actual file URL here
         "file_url": f"/storage/context/{user_id}/{file.filename}"

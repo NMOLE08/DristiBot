@@ -168,6 +168,9 @@ body {
    ============================================ */
 .waveform-container {
     position: absolute;
+    top: 27.5%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     width: 25rem;
     height: 25rem;
     display: flex;
@@ -176,6 +179,7 @@ body {
     opacity: 0;
     transition: opacity 0.5s ease;
     pointer-events: none;
+    z-index: 1;
 }
 
 .waveform-container.active {

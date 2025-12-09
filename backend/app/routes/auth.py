@@ -9,7 +9,7 @@ from jose import JWTError, jwt
 from bson import ObjectId
 import json
 
-from app.schemas.user_schemas import UserRegisterRequest, UserResponse, UserLoginRequest
+from app.schemas.user_schemas import UserRegisterRequest, UserLoginRequest, UserResponse
 from app.schemas.auth_schemas import TokenResponse
 from app.db.mongo import get_db
 from app.core.config import settings
@@ -99,8 +99,13 @@ async def register(request: Request):
     password_hash = get_password_hash(password)
     
     # Create user document
+    # Generate a unique email if none provided (to avoid duplicate key errors)
+    if not email_val:
+        email_val = f"{user_id_val}@drishtikosh.local"
+    
     user_doc = {
         "user_id": user_id_val,  # Primary identifier
+        "email": email_val,
         "name": name,
         "password_hash": password_hash,
         "mode": mode_val,
@@ -110,10 +115,6 @@ async def register(request: Request):
         "created_at": datetime.utcnow(),
         "memori_facts": {}
     }
-    
-    # Only add email if provided (avoid null values that break unique index)
-    if email_val:
-        user_doc["email"] = email_val
     
     # Insert into database
     result = await db.users.insert_one(user_doc)

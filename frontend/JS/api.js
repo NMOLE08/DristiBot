@@ -30,7 +30,7 @@ function getFormDataHeaders() {
  * @returns {string|null} User ID or null if not found
  */
 function getUserId() {
-    return localStorage.getItem('current_user_id') || localStorage.getItem('user_id');
+    return localStorage.getItem('user_id');
 }
 
 /**
@@ -42,32 +42,11 @@ function getUserMode() {
 }
 
 /**
- * Get user info from localStorage
- * @returns {Object|null} User info object with id, mode, name, or null if not found
- */
-function getUserInfo() {
-    const userId = localStorage.getItem('current_user_id');
-    const userMode = localStorage.getItem('user_mode');
-    const userName = localStorage.getItem('user_name');
-
-    if (!userId) {
-        return null;
-    }
-
-    return {
-        id: userId,
-        mode: userMode || 'adhd',
-        name: userName || 'User',
-        interest_field: localStorage.getItem('interest_field') || 'general'
-    };
-}
-
-/**
  * Get current session ID from localStorage
  * @returns {string|null} Session ID or null if not found
  */
 function getSessionId() {
-    return localStorage.getItem('current_session_id');
+    return localStorage.getItem('session_id');
 }
 
 /**
@@ -75,14 +54,14 @@ function getSessionId() {
  * @param {string} sessionId - Session ID to store
  */
 function setSessionId(sessionId) {
-    localStorage.setItem('current_session_id', sessionId);
+    localStorage.setItem('session_id', sessionId);
 }
 
 /**
  * Clear session ID from localStorage
  */
 function clearSessionId() {
-    localStorage.removeItem('current_session_id');
+    localStorage.removeItem('session_id');
 }
 
 /**
@@ -112,7 +91,7 @@ function requireAuth() {
  */
 async function handleApiError(response, defaultMessage = 'An error occurred') {
     let errorMessage = defaultMessage;
-
+    
     try {
         const errorData = await response.json();
         errorMessage = errorData.detail || errorData.message || errorMessage;
@@ -120,7 +99,7 @@ async function handleApiError(response, defaultMessage = 'An error occurred') {
         // If response is not JSON, use status text
         errorMessage = response.statusText || errorMessage;
     }
-
+    
     // Handle specific status codes
     if (response.status === 401) {
         // Unauthorized - clear auth and redirect to login
@@ -128,15 +107,15 @@ async function handleApiError(response, defaultMessage = 'An error occurred') {
         window.location.href = '/Html/Login.html';
         return { error: 'Session expired. Please login again.', status: 401 };
     }
-
+    
     if (response.status === 404) {
         return { error: 'Resource not found.', status: 404 };
     }
-
+    
     if (response.status >= 500) {
         return { error: 'Server error. Please try again later.', status: response.status };
     }
-
+    
     return { error: errorMessage, status: response.status };
 }
 
@@ -149,9 +128,9 @@ async function handleApiError(response, defaultMessage = 'An error occurred') {
  */
 async function apiCall(endpoint, options = {}, useFormData = false) {
     const url = `${CONFIG.API_BASE_URL}${endpoint}`;
-
+    
     const headers = useFormData ? getFormDataHeaders() : getAuthHeaders();
-
+    
     const config = {
         ...options,
         headers: {
@@ -159,22 +138,22 @@ async function apiCall(endpoint, options = {}, useFormData = false) {
             ...(options.headers || {})
         }
     };
-
+    
     try {
         const response = await fetch(url, config);
-
+        
         if (!response.ok) {
             const error = await handleApiError(response, 'Request failed');
             throw new Error(error.error || 'Request failed');
         }
-
+        
         // Handle empty responses
         const contentType = response.headers.get('content-type');
         if (contentType && contentType.includes('application/json')) {
             const data = await response.json();
             return data;
         }
-
+        
         return { success: true };
     } catch (error) {
         // Ensure we always throw an Error object with a string message
@@ -209,16 +188,16 @@ async function startSession() {
     if (!userId) {
         throw new Error('User not authenticated. Please login.');
     }
-
+    
     const response = await apiCall(CONFIG.ENDPOINTS.SESSION_START, {
         method: 'POST',
         body: JSON.stringify({ user_id: userId })
     });
-
+    
     if (response.id) {
         setSessionId(response.id);
     }
-
+    
     return response;
 }
 
@@ -233,13 +212,13 @@ async function endSession(sessionId = null) {
         console.warn('No session ID to end');
         return { message: 'No active session' };
     }
-
+    
     try {
         const response = await apiCall(CONFIG.ENDPOINTS.SESSION_END, {
             method: 'POST',
             body: JSON.stringify({ session_id: sid })
         });
-
+        
         clearSessionId();
         return response;
     } catch (error) {
@@ -255,12 +234,12 @@ async function endSession(sessionId = null) {
  */
 async function getOrCreateSession() {
     let sessionId = getSessionId();
-
+    
     if (!sessionId) {
         const session = await startSession();
         sessionId = session.id;
     }
-
+    
     return sessionId;
 }
 

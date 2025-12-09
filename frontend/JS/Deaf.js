@@ -89,91 +89,6 @@ Summary: Things keep doing their thing until forced to stop.`,
 };
 
 /**
- * Load image and quiz only (when explanation is already provided from Upload.html)
- */
-async function loadLessonWithoutExplanation(topic = null) {
-    if (!requireAuth()) {
-        return;
-    }
-
-    try {
-        const userId = getUserId();
-        const sessionId = await getOrCreateSession();
-        state.sessionId = sessionId;
-
-        // Get topic from parameter, state, or use current
-        const topicToLoad = topic || state.currentTopic || 'General Knowledge';
-
-        // Get user info for interest_field and other details
-        const userInfo = getUserInfo();
-        const userMode = getUserMode();
-        const interestField = userInfo?.interest_field || 'general';
-
-        console.log('Loading image and quiz with:', { topicToLoad, interestField, userMode });
-
-        // Load image
-        const imageRequest = {
-            user_id: userId,
-            session_id: sessionId,
-            topic: topicToLoad,
-            language: 'en',
-            interest_field: interestField
-        };
-
-        const imageResponse = await apiCall(
-            CONFIG.ENDPOINTS.BRAIN_IMAGE,
-            {
-                method: 'POST',
-                body: JSON.stringify(imageRequest)
-            }
-        );
-
-        // Load quiz
-        const quizRequest = {
-            user_id: userId,
-            session_id: sessionId,
-            topic: topicToLoad,
-            explanation_text: state.lessonData?.explanation_text || 'See above for context',
-            num_questions: 5,
-            difficulty: 'medium',
-            language: 'en',
-            interest_field: interestField,
-            tts: false  // Deaf mode: TTS disabled
-        };
-
-        const quizResponse = await apiCall(
-            CONFIG.ENDPOINTS.BRAIN_QUIZ,
-            {
-                method: 'POST',
-                body: JSON.stringify(quizRequest)
-            }
-        );
-
-        // Update lesson data with image and quiz
-        state.lessonData.image_url = imageResponse.image_url || '../assets/AI_generated_image.png';
-        state.lessonData.mcq = quizResponse.questions && quizResponse.questions.length > 0 ? {
-            question: quizResponse.questions[0].question,
-            options: Object.entries(quizResponse.questions[0].options).map(([id, text]) => ({
-                id: id,
-                text: text
-            })),
-            correct_answer: quizResponse.questions[0].correct_option,
-            explanation: quizResponse.questions[0].explanation
-        } : null;
-
-        state.currentQuiz = quizResponse.questions || [];
-
-        // Update UI with new image and quiz
-        lessonImage.src = state.lessonData.image_url;
-        updateMCQ(state.lessonData.mcq);
-
-    } catch (error) {
-        console.error('Error loading image and quiz:', error);
-        // Don't alert here, just log - content might still display from Upload
-    }
-}
-
-/**
  * Loads lesson content from backend
  * @param {string} topic - The topic to learn about
  */
@@ -187,23 +102,15 @@ async function loadLesson(topic = null) {
         const sessionId = await getOrCreateSession();
         state.sessionId = sessionId;
 
-        // Get topic from parameter, state, or localStorage (from Upload.html)
         const topicToLoad = topic || state.currentTopic;
-
-        // Get user info for interest_field and other details
-        const userInfo = getUserInfo();
-        const userMode = getUserMode();
-        const interestField = userInfo?.interest_field || 'general';
-
-        console.log('Loading lesson with:', { topicToLoad, interestField, userMode });
-
+        
         // Load explanation (no TTS for deaf mode)
         const explanationRequest = {
             user_id: userId,
             session_id: sessionId,
             topic: topicToLoad,
             language: 'en',
-            interest_field: interestField,
+            interest_field: 'space', // TODO: Get from user profile
             tts: false // No TTS for deaf mode
         };
 
@@ -221,7 +128,7 @@ async function loadLesson(topic = null) {
             session_id: sessionId,
             topic: topicToLoad,
             language: 'en',
-            interest_field: interestField
+            interest_field: 'space'
         };
 
         const imageResponse = await apiCall(
@@ -241,7 +148,7 @@ async function loadLesson(topic = null) {
             num_questions: 5,
             difficulty: 'medium',
             language: 'en',
-            interest_field: interestField,
+            interest_field: 'space',
             tts: false // No TTS for deaf mode
         };
 
@@ -258,205 +165,181 @@ async function loadLesson(topic = null) {
             image_url: imageResponse.image_url || '../assets/AI_generated_image.png',
             explanation_text: explanationResponse.explanation,
             mcq: quizResponse.questions && quizResponse.questions.length > 0 ? {
-                image_url: data.image_url || '../assets/AI_generated_image.png',
-                explanation_text: data.explanation || 'No explanation available',
-                mcq: {
-                    question: data.quiz?.question || 'Loading quiz...',
-                    options: data.quiz?.options || [
-                        { id: 'A', text: 'Option A' },
-                        { id: 'B', text: 'Option B' },
-                        { id: 'C', text: 'Option C' },
-                        { id: 'D', text: 'Option D' }
-                    ],
-                    correct_answer: data.quiz?.correct_answer || 'A'
-                }
-            };
+                question: quizResponse.questions[0].question,
+                options: Object.entries(quizResponse.questions[0].options).map(([id, text]) => ({
+                    id: id,
+                    text: text
+                })),
+                correct_answer: quizResponse.questions[0].correct_option,
+                explanation: quizResponse.questions[0].explanation
+            } : null
+        };
 
-            state.lessonData = lessonData;
-            state.currentLessonId = lessonId;
+        state.lessonData = lessonData;
+        state.currentTopic = topicToLoad;
+        state.currentQuiz = quizResponse.questions || [];
 
-            // Update UI
-            updateLessonUI(lessonData);
+        // Update UI
+        updateLessonUI(lessonData);
 
-        } catch (error) {
-            console.error('Error loading lesson:', error);
-            alert('Failed to load lesson. Please try again.');
-        }
+    } catch (error) {
+        console.error('Error loading lesson:', error);
+        alert(error.message || 'Failed to load lesson. Please try again.');
     }
+}
 
 /**
  * Updates the UI with lesson data
  */
 function updateLessonUI(data) {
-        // Update image
-        lessonImage.src = data.image_url;
+    // Update image
+    lessonImage.src = data.image_url;
 
-        // Convert and display bionic text
-        const bionicHTML = bionicText(data.explanation_text, 0.35);
-        bionicTextArea.innerHTML = bionicHTML;
+    // Convert and display bionic text
+    const bionicHTML = bionicText(data.explanation_text, 0.35);
+    bionicTextArea.innerHTML = bionicHTML;
 
-        // Update MCQ
-        updateMCQ(data.mcq);
+    // Update MCQ
+    updateMCQ(data.mcq);
 
-        // Reset selected option
-        state.selectedOption = null;
-    }
+    // Reset selected option
+    state.selectedOption = null;
+}
 
-    /**
-     * Updates the MCQ section
-     */
-    function updateMCQ(mcq) {
-        if (!mcq) {
-            questionBox.textContent = 'No quiz available for this topic.';
-            optionsContainer.innerHTML = '';
-            return;
-        }
-
-        // Update question
-        questionBox.textContent = mcq.question;
-
-        // Clear and populate options
+/**
+ * Updates the MCQ section
+ */
+function updateMCQ(mcq) {
+    if (!mcq) {
+        questionBox.textContent = 'No quiz available for this topic.';
         optionsContainer.innerHTML = '';
-
-        mcq.options.forEach(option => {
-            const btn = document.createElement('button');
-            btn.className = 'option-btn';
-            btn.textContent = `${option.id}. ${option.text}`;
-            btn.dataset.optionId = option.id;
-
-            btn.addEventListener('click', () => selectOption(option.id, btn));
-
-            optionsContainer.appendChild(btn);
-        });
+        return;
     }
 
-    /**
-     * Handles option selection
-     */
-    function selectOption(optionId, btnElement) {
-        // Remove previous selection
-        document.querySelectorAll('.option-btn').forEach(btn => {
-            btn.classList.remove('selected');
-        });
+    // Update question
+    questionBox.textContent = mcq.question;
 
-        // Add selection to clicked button
-        btnElement.classList.add('selected');
-        state.selectedOption = optionId;
+    // Clear and populate options
+    optionsContainer.innerHTML = '';
 
-        // TODO: Submit answer to backend
-        submitAnswer(optionId);
-    }
+    mcq.options.forEach(option => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = `${option.id}. ${option.text}`;
+        btn.dataset.optionId = option.id;
 
-    /**
-     * Submits the selected answer
-     */
-    async function submitAnswer(selectedOption) {
-        try {
-            if (!state.lessonData || !state.lessonData.mcq) {
-                return;
-            }
+        btn.addEventListener('click', () => selectOption(option.id, btn));
 
-            const isCorrect = selectedOption === state.lessonData.mcq.correct_answer;
+        optionsContainer.appendChild(btn);
+    });
+}
 
-            // Show visual feedback
-            const selectedBtn = document.querySelector(`[data-option-id="${selectedOption}"]`);
-            if (selectedBtn) {
-                if (isCorrect) {
-                    selectedBtn.classList.add('correct');
-                    alert(`Correct! ${state.lessonData.mcq.explanation || 'Well done!'}`);
-                } else {
-                    selectedBtn.classList.add('incorrect');
-                    const correctBtn = document.querySelector(`[data-option-id="${state.lessonData.mcq.correct_answer}"]`);
-                    if (correctBtn) {
-                        correctBtn.classList.add('correct');
-                    }
-                    alert(`Incorrect. The correct answer is ${state.lessonData.mcq.correct_answer}. ${state.lessonData.mcq.explanation || ''}`);
-                }
-            }
+/**
+ * Handles option selection
+ */
+function selectOption(optionId, btnElement) {
+    // Remove previous selection
+    document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
 
-            console.log(`Answer ${selectedOption} is ${isCorrect ? 'correct' : 'incorrect'}`);
+    // Add selection to clicked button
+    btnElement.classList.add('selected');
+    state.selectedOption = optionId;
 
-        } catch (error) {
-            console.error('Error submitting answer:', error);
-        }
-    }
+    // TODO: Submit answer to backend
+    submitAnswer(optionId);
+}
 
-    // ============================================
-    // Navigation
-    // ============================================
-
-    function navigatePrev() {
-        // For now, reload current lesson
-        loadLesson(state.currentTopic);
-    }
-
-    function navigateNext() {
-        const newTopic = prompt('Enter a new topic to learn about:');
-        if (newTopic && newTopic.trim()) {
-            state.currentTopic = newTopic.trim();
-            loadLesson(newTopic.trim());
-        }
-    }
-
-    // ============================================
-    // Cheat Code / AI Help System
-    // ============================================
-
-    async function submitCheatCode(query) {
-        if (!requireAuth()) {
+/**
+ * Submits the selected answer
+ */
+async function submitAnswer(selectedOption) {
+    try {
+        if (!state.lessonData || !state.lessonData.mcq) {
             return;
         }
 
-        try {
-            console.log('Submitting cheat code query:', query);
-
-            const userId = getUserId();
-            const sessionId = await getOrCreateSession();
-            state.sessionId = sessionId;
-
-            // Use brain explanation endpoint for cheat code queries (no TTS for deaf mode)
-            const explanationRequest = {
-                user_id: userId,
-                session_id: sessionId,
-                topic: query,
-                language: 'en',
-                const authToken = localStorage.getItem('auth_token');
-                const sessionId = localStorage.getItem('current_session_id');
-
-                if(!authToken) {
-                    console.error('No auth token found');
-                    return;
+        const isCorrect = selectedOption === state.lessonData.mcq.correct_answer;
+        
+        // Show visual feedback
+        const selectedBtn = document.querySelector(`[data-option-id="${selectedOption}"]`);
+        if (selectedBtn) {
+            if (isCorrect) {
+                selectedBtn.classList.add('correct');
+                alert(`Correct! ${state.lessonData.mcq.explanation || 'Well done!'}`);
+            } else {
+                selectedBtn.classList.add('incorrect');
+                const correctBtn = document.querySelector(`[data-option-id="${state.lessonData.mcq.correct_answer}"]`);
+                if (correctBtn) {
+                    correctBtn.classList.add('correct');
                 }
-
-            // Call backend API
-            const response = await fetch(`${CONFIG.API_BASE_URL}/brain/explanation`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({
-                        session_id: sessionId || 'default_session',
-                        query: query,
-                        context_id: state.lessonData?.context_id || null
-                    })
-                });
-
-                if(!response.ok) {
-                    throw new Error(`Failed to get response: ${response.statusText}`);
+                alert(`Incorrect. The correct answer is ${state.lessonData.mcq.correct_answer}. ${state.lessonData.mcq.explanation || ''}`);
+            }
         }
 
-            const data = await response.json();
-        console.log('Cheat code response:', data);
+        console.log(`Answer ${selectedOption} is ${isCorrect ? 'correct' : 'incorrect'}`);
+
+    } catch (error) {
+        console.error('Error submitting answer:', error);
+    }
+}
+
+// ============================================
+// Navigation
+// ============================================
+
+function navigatePrev() {
+    // For now, reload current lesson
+    loadLesson(state.currentTopic);
+}
+
+function navigateNext() {
+    const newTopic = prompt('Enter a new topic to learn about:');
+    if (newTopic && newTopic.trim()) {
+        state.currentTopic = newTopic.trim();
+        loadLesson(newTopic.trim());
+    }
+}
+
+// ============================================
+// Cheat Code / AI Help System
+// ============================================
+
+async function submitCheatCode(query) {
+    if (!requireAuth()) {
+        return;
+    }
+
+    try {
+        console.log('Submitting cheat code query:', query);
+
+        const userId = getUserId();
+        const sessionId = await getOrCreateSession();
+        state.sessionId = sessionId;
+
+        // Use brain explanation endpoint for cheat code queries (no TTS for deaf mode)
+        const explanationRequest = {
+            user_id: userId,
+            session_id: sessionId,
+            topic: query,
+            language: 'en',
+            interest_field: 'space', // TODO: Get from user profile
+            context: state.lessonData?.explanation_text || '',
+            tts: false // No TTS for deaf mode
+        };
+
+        const response = await apiCall(
+            CONFIG.ENDPOINTS.BRAIN_EXPLANATION,
+            {
+                method: 'POST',
+                body: JSON.stringify(explanationRequest)
+            }
+        );
 
         // Display the response in the bionic text area
-        const bionicHTML = bionicText(data.explanation || 'No response available', 0.35);
+        const bionicHTML = bionicText(response.explanation, 0.35);
         bionicTextArea.innerHTML = bionicHTML;
-
-        // Update image if provided
-        if (data.image_url) {
-            lessonImage.src = data.image_url;
-        }
 
         // Clear the input
         cheatCodeInput.value = '';
@@ -465,7 +348,7 @@ function updateLessonUI(data) {
 
     } catch (error) {
         console.error('Error submitting cheat code:', error);
-        alert('Failed to get AI response. Please try again.');
+        alert(error.message || 'Failed to get AI response. Please try again.');
     }
 }
 
@@ -499,29 +382,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    // Check if we have context from Upload.html
-    const lastExplanation = localStorage.getItem('last_explanation');
-    if (lastExplanation) {
-        try {
-            const explanation = JSON.parse(lastExplanation);
-            // Use the explanation data if available
-            console.log('Using explanation from Upload:', explanation);
-            // Update the state with the topic and explanation
-            if (explanation.explanation) {
-                state.currentTopic = explanation.topic || 'New Topic';
-                // Store the explanation in state so loadLesson knows to use it
-                state.lessonData = {
-                    explanation_text: explanation.explanation,
-                    audio_url: explanation.audio_url
-                };
-            }
-            // Clear the stored explanation so it's not reused on next visit
-            localStorage.removeItem('last_explanation');
-        } catch (error) {
-            console.error('Error parsing stored explanation:', error);
-        }
-    }
-
     // Start session if not already started
     try {
         const sessionId = await getOrCreateSession();
@@ -530,13 +390,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.error('Error starting session:', error);
     }
 
-    // Load first lesson (default topic or from context)
-    // If we already have explanation from Upload, just load image and quiz
-    if (lastExplanation && state.lessonData?.explanation_text) {
-        loadLessonWithoutExplanation();
-    } else {
-        loadLesson();
-    }
+    // Load first lesson (default topic)
+    loadLesson();
 });
 
 // ============================================

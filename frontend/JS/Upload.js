@@ -2,35 +2,26 @@
 // Upload Page - JavaScript
 // ============================================
 
-// ============================================
-// Navigation: Handle redirect to ADHD/Deaf if coming from signup/login
-// ============================================
-
-/**
- * Check if we should redirect to ADHD or Deaf page
- * This is called when redirected from signup/login for ADHD or Deaf modes
- * HOWEVER: We should NOT auto-redirect on page load because we need to capture the upload!
- * The redirect will happen AFTER form submission
- */
-document.addEventListener('DOMContentLoaded', () => {
-    const nextMode = sessionStorage.getItem('nextMode');
-    console.log('Upload.html loaded, nextMode from sessionStorage:', nextMode);
-
-    if (nextMode) {
-        // DO NOT redirect immediately - we need the user to upload/enter data first
-        // The sessionStorage value will be used after form submission
-        console.log('User came from signup/login with mode:', nextMode);
-    } else {
-        console.log('No nextMode found, user may have navigated directly or is continuing a session');
-    }
-});
-
 // State Management
 const state = {
     selectedFile: null,
     currentChatId: null,
     sessionId: null
 };
+
+// Check authentication on page load
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('Upload page loaded');
+    console.log('User ID:', getUserId());
+    console.log('User Mode:', getUserMode());
+    console.log('Session ID:', getSessionId());
+
+    if (!getUserId()) {
+        console.warn('No user ID found - user may not be logged in');
+        alert('Please log in to continue');
+        window.location.href = '/Html/Login.html';
+    }
+});
 
 // DOM Elements
 const uploadBtn = document.getElementById('uploadBtn');
@@ -153,19 +144,28 @@ async function submitPrompt() {
 
         // Get or create session
         if (!state.sessionId) {
-            const session = await startSession();
-            state.sessionId = session.id;
-            setSessionId(session.id);
+            console.log('Creating new session for user:', userId);
+            try {
+                const session = await startSession();
+                console.log('Session created:', session);
+                state.sessionId = session.id;
+                setSessionId(session.id);
+            } catch (sessionError) {
+                console.error('Failed to create session:', sessionError);
+                throw new Error('Failed to create session: ' + sessionError.message);
+            }
         }
 
         console.log('Submitting:', {
             prompt: prompt,
             file: state.selectedFile ? state.selectedFile.name : 'No file',
-            sessionId: state.sessionId
+            sessionId: state.sessionId,
+            userId: userId
         });
 
         // Handle file upload if file is selected
         if (state.selectedFile) {
+            console.log('Uploading file:', state.selectedFile.name);
             const formData = new FormData();
             formData.append('file', state.selectedFile);
             formData.append('user_id', userId);
@@ -175,47 +175,122 @@ async function submitPrompt() {
             }
 
             // Upload file to context endpoint
-            const uploadResponse = await apiCall(
-                CONFIG.ENDPOINTS.CONTEXT_UPLOAD,
-                {
-                    method: 'POST',
-                    body: formData
-                },
-                true // useFormData = true
-            );
-
-            console.log('File uploaded:', uploadResponse);
+            try {
+                const uploadResponse = await apiCall(
+                    CONFIG.ENDPOINTS.CONTEXT_UPLOAD,
+                    {
+                        method: 'POST',
+                        body: formData
+                    },
+                    true // useFormData = true
+                );
+                console.log('File uploaded successfully:', uploadResponse);
+            } catch (uploadError) {
+                console.error('File upload failed:', uploadError);
+                throw new Error('File upload failed: ' + uploadError.message);
+            }
         }
 
-        // If there's a prompt, just store it for the ADHD/Deaf page to load
+        // If there's a prompt, get explanation from brain
         if (prompt) {
-            // Store the topic/prompt for the learning page
-            localStorage.setItem('current_topic', prompt);
-            console.log('Topic stored for learning page:', prompt);
+            console.log('Requesting explanation for:', prompt);
+            const userMode = getUserMode();
+            const user = await getUserInfo(); // We'll need to get user info for interest_field
+
+            // Check if input is a YouTube URL
+            const isYoutube = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/.test(prompt);
+
+            let responseData;
+
+            if (isYoutube) {
+                console.log('Detected YouTube URL');
+                const videoRequest = {
+                    user_id: userId,
+                    session_id: state.sessionId,
+                    youtube_url: prompt,
+                    language: 'en',
+                    interest_field: user?.interest_field || 'general',
+                    tts: userMode === 'adhd'
+                };
+
+                console.log('Video explanation request:', videoRequest);
+
+                try {
+                    responseData = await apiCall(
+                        CONFIG.ENDPOINTS.BRAIN_VIDEO_EXPLANATION,
+                        {
+                            method: 'POST',
+                            body: JSON.stringify(videoRequest)
+                        }
+                    );
+                    // Add topic for consistency with regular explanation
+                    responseData.topic = "Video Analysis";
+                    responseData.isVideo = true;
+                    console.log('Video explanation received:', responseData);
+                } catch (videoError) {
+                    console.error('Video explanation failed:', videoError);
+                    throw new Error('Failed to analyze video: ' + videoError.message);
+                }
+            } else {
+                // Regular text explanation
+                const explanationRequest = {
+                    user_id: userId,
+                    session_id: state.sessionId,
+                    topic: prompt,
+                    language: 'en', // TODO: Get from user preferences
+                    interest_field: user?.interest_field || 'general',
+                    tts: userMode === 'adhd' // Enable TTS for ADHD mode
+                };
+
+                console.log('Explanation request:', explanationRequest);
+
+                try {
+                    responseData = await apiCall(
+                        CONFIG.ENDPOINTS.BRAIN_EXPLANATION,
+                        {
+                            method: 'POST',
+                            body: JSON.stringify(explanationRequest)
+                        }
+                    );
+                    responseData.isVideo = false;
+                    console.log('Explanation received successfully:', responseData);
+                } catch (explanationError) {
+                    console.error('Explanation request failed:', explanationError);
+                    throw new Error('Failed to get explanation: ' + explanationError.message);
+                }
+            }
+
+            // Store explanation for later use
+            localStorage.setItem('last_explanation', JSON.stringify(responseData));
         }
 
         // Clear form
         clearForm();
 
-        // Redirect based on user mode (the ADHD/Deaf page will load content)
-        const userMode = localStorage.getItem('user_mode') || 'adhd';
+        // Show success message
+        alert('Your request has been processed successfully!');
 
-        if (userMode === 'adhd') {
-            window.location.href = '/Html/ADHD.html';
+        // Redirect based on mode
+        const userMode = getUserMode();
+        console.log('Redirecting to mode:', userMode);
+
+        if (userMode === 'blind') {
+            window.location.href = '/Html/Blind.html';
         } else if (userMode === 'deaf') {
             window.location.href = '/Html/Deaf.html';
-        } else if (userMode === 'blind') {
-            window.location.href = '/Html/Blind.html';
+        } else if (userMode === 'adhd') {
+            window.location.href = '/Html/ADHD.html';
         } else {
             // Default fallback
             window.location.href = '/Html/ADHD.html';
         }
-
     } catch (error) {
-        console.error('Error submitting:', error);
-        alert(`Error: ${error.message}`);
+        console.error('Error submitting prompt:', error);
+        alert(error.message || 'An error occurred. Please try again.');
+    } finally {
+        // Re-enable submit button
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Submit';
+        submitBtn.innerHTML = '<svg class="submit-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>';
         updateSubmitButton();
     }
 }

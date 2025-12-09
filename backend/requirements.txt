@@ -1,7 +1,12 @@
 # FastAPI and Server
 fastapi==0.109.0
 uvicorn[standard]==0.27.0
-python-multipart==0.0.6
+python-multipart
+ollama
+scipy
+transformers
+torch
+torchaudio
 
 # MongoDB
 motor==3.3.2

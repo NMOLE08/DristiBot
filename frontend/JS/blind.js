@@ -11,7 +11,11 @@ const state = {
     sessionId: null,
     mediaRecorder: null,
     audioChunks: [],
-    currentAudio: null
+    currentAudio: null,
+    hasGreeted: false,
+    languageSelected: false,
+    preferredLanguage: null,
+    waitingForLanguageSelection: false
 };
 
 // DOM Elements
@@ -32,11 +36,17 @@ document.addEventListener('DOMContentLoaded', async function () {
         const sessionId = await getOrCreateSession();
         state.sessionId = sessionId;
         console.log('Blind mode session started:', sessionId);
+        
+        // Auto-play greeting after first user interaction (browser policy)
+        document.body.addEventListener('click', playInitialGreeting, { once: true });
+        document.body.addEventListener('keydown', playInitialGreeting, { once: true });
+        
     } catch (error) {
         console.error('Error starting session:', error);
     }
     
-    announceToScreenReader('Welcome to Drishtikosh Voice Assistant. Press Tab to navigate, Space or Enter to activate controls.');
+    updateStatus('Click anywhere or press any key to start');
+    announceToScreenReader('Welcome to Drishtikosh Voice Assistant. Click anywhere or press any key to hear the greeting.');
 });
 
 // ============================================
@@ -99,6 +109,12 @@ function toggleVoiceAssistant() {
 
 async function startListening() {
     try {
+        // Ensure greeting has been played
+        if (!state.hasGreeted) {
+            await playInitialGreeting();
+            return;
+        }
+        
         // Request microphone access
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         
@@ -164,6 +180,112 @@ function stopListening() {
 }
 
 /**
+ * Play initial greeting automatically (triggered by first user interaction)
+ */
+async function playInitialGreeting() {
+    if (state.hasGreeted) return;
+    state.hasGreeted = true;
+    
+    console.log('Playing initial greeting...');
+    updateStatus('Dristi is greeting you...');
+    
+    try {
+        const userId = getUserId();
+        const sessionId = state.sessionId;
+        
+        if (!sessionId) {
+            console.error('No session ID available');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('user_id', userId);
+        formData.append('is_first_interaction', 'true');
+        formData.append('request_language_selection', 'true');
+        
+        const response = await apiCall(
+            `${CONFIG.ENDPOINTS.BLIND_ASSISTANT}/${sessionId}/blind-assistant`,
+            {
+                method: 'POST',
+                body: formData
+            },
+            true
+        );
+        
+        console.log('Initial greeting response:', response);
+        
+        // Mark that we're waiting for language selection
+        state.waitingForLanguageSelection = true;
+        
+        // Play greeting audio
+        if (response.audio_url) {
+            const audioUrl = `${CONFIG.API_BASE_URL}${response.audio_url}`;
+            await playAudioResponse(audioUrl, response.answer);
+        } else if (response.answer) {
+            announceToScreenReader(response.answer);
+        }
+        
+        // After greeting, prompt user to select language
+        setTimeout(() => {
+            updateStatus('Press microphone to select your language');
+            announceToScreenReader('Please press the microphone button and say English, Hindi, or Kannada to select your language.');
+        }, 2000);
+        
+    } catch (error) {
+        console.error('Error playing initial greeting:', error);
+        announceToScreenReader('Welcome to Drishtikosh! Press the microphone button to start learning.');
+    }
+}
+
+/**
+ * Send first interaction greeting
+ */
+async function sendFirstInteractionGreeting() {
+    try {
+        const userId = getUserId();
+        const sessionId = state.sessionId;
+        
+        if (!sessionId) {
+            console.error('No session ID available');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('user_id', userId);
+        formData.append('is_first_interaction', 'true');
+        
+        updateStatus('Dristi is greeting you...');
+        
+        const response = await apiCall(
+            `${CONFIG.ENDPOINTS.BLIND_ASSISTANT}/${sessionId}/blind-assistant`,
+            {
+                method: 'POST',
+                body: formData
+            },
+            true
+        );
+        
+        console.log('Greeting response:', response);
+        
+        // Play greeting audio
+        if (response.audio_url) {
+            const audioUrl = `${CONFIG.API_BASE_URL}${response.audio_url}`;
+            playAudioResponse(audioUrl, response.answer);
+        } else if (response.answer) {
+            startBotSpeaking(response.answer);
+            setTimeout(() => {
+                stopBotSpeaking();
+            }, response.answer.length * 50);
+        }
+        
+    } catch (error) {
+        console.error('Error sending greeting:', error);
+        // Fallback greeting
+        announceToScreenReader('Welcome to Drishtikosh! Press the microphone button to start learning.');
+    }
+}
+
+/**
  * Process recorded audio and send to backend
  */
 async function processAudioRecording() {
@@ -184,9 +306,10 @@ async function processAudioRecording() {
         const formData = new FormData();
         formData.append('audio', audioBlob, 'recording.webm');
         formData.append('user_id', userId);
+        formData.append('is_language_selection', state.waitingForLanguageSelection ? 'true' : 'false');
 
-        updateStatus('Sending to AI...');
-        announceToScreenReader('Sending your voice to AI assistant.');
+        updateStatus('Dristi is thinking...');
+        announceToScreenReader('Processing your request with AI...');
 
         const response = await apiCall(
             `${CONFIG.ENDPOINTS.BLIND_ASSISTANT}/${sessionId}/blind-assistant`,
@@ -199,6 +322,14 @@ async function processAudioRecording() {
 
         console.log('Backend response:', response);
 
+        // Handle language confirmation
+        if (response.language_confirmed) {
+            state.waitingForLanguageSelection = false;
+            state.languageSelected = true;
+            state.preferredLanguage = response.language;
+            console.log(`Language confirmed: ${response.language}`);
+        }
+
         // Display transcript
         if (response.transcript) {
             updateStatus(`You said: ${response.transcript}`);
@@ -208,12 +339,22 @@ async function processAudioRecording() {
         // Play audio response if available
         if (response.audio_url) {
             const audioUrl = `${CONFIG.API_BASE_URL}${response.audio_url}`;
-            playAudioResponse(audioUrl, response.answer);
+            await playAudioResponse(audioUrl, response.answer);
+            
+            // After language confirmation, prompt for questions
+            if (response.language_confirmed) {
+                setTimeout(() => {
+                    updateStatus('Press microphone to ask your question');
+                }, 1000);
+            }
         } else if (response.answer) {
             // If no audio, use TTS or just display text
             startBotSpeaking(response.answer);
             setTimeout(() => {
                 stopBotSpeaking();
+                if (response.language_confirmed) {
+                    updateStatus('Press microphone to ask your question');
+                }
             }, response.answer.length * 50); // Rough estimate
         }
 
@@ -234,6 +375,11 @@ function playAudioResponse(audioUrl, text) {
     }
 
     state.currentAudio = new Audio(audioUrl);
+    
+    // Set playback rate to 0.9x for clearer, more natural speech
+    // 1.0 = normal speed, 0.9 = 90% speed (slightly slower)
+    // Adjust this value between 0.7-1.0 for desired clarity
+    state.currentAudio.playbackRate = 0.9;
     
     startBotSpeaking(text);
 

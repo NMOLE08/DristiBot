@@ -101,7 +101,7 @@ signupForm.addEventListener('submit', async (e) => {
 
     // Get form data - ensure we get the perception value correctly
     const perceptionValue = perceptionSelect.value || perceptionSelect.getAttribute('value') || '';
-    
+
     // Double-check perception value
     if (!perceptionValue) {
         alert('Please select how you perceive the world (Blind, Deaf, or ADHD)');
@@ -109,13 +109,16 @@ signupForm.addEventListener('submit', async (e) => {
     }
 
     // Map frontend fields to backend fields
-    // Backend expects email, so use userId as email
+    // Don't include email if not provided - let backend handle it
     const formData = {
         name: nameInput.value.trim(),
-        email: userIdInput.value.trim(),  // Backend expects 'email'
+        user_id: userIdInput.value.trim(),
         password: passwordInput.value,
         mode: perceptionValue,  // Backend expects 'mode'
-        interest_field: vibeInput.value.trim()  // Backend expects 'interest_field'
+        perception: perceptionValue,  // Also send as 'perception' for compatibility
+        interest_field: vibeInput.value.trim(),  // Backend expects 'interest_field'
+        vibe: vibeInput.value.trim(),  // Also send as 'vibe' for compatibility
+        preferred_language: 'en'  // Default language
     };
 
     try {
@@ -142,13 +145,9 @@ signupForm.addEventListener('submit', async (e) => {
         if (data.mode) {
             localStorage.setItem('user_mode', data.mode);
         }
-        // Store additional user info for context
-        localStorage.setItem('user_name', formData.name);
-        localStorage.setItem('interest_field', formData.interest_field);
 
         // Show welcome popup
-        console.log('Calling showWelcomePopup with mode:', formData.mode);
-        showWelcomePopup(formData.name, formData.mode);
+        showWelcomePopup(formData.name, formData.perception);
 
         // Clear form
         signupForm.reset();
@@ -279,11 +278,11 @@ function showWelcomePopup(userName, mode) {
     okBtn.addEventListener('click', () => {
         overlay.style.animation = 'fadeOut 0.3s ease';
         modal.style.animation = 'slideDown 0.3s ease';
-        
+
         setTimeout(() => {
             document.body.removeChild(overlay);
             document.head.removeChild(style);
-            
+
             // Redirect based on mode
             redirectToModePage(mode);
         }, 300);
@@ -308,27 +307,13 @@ function showWelcomePopup(userName, mode) {
  * Redirects to the appropriate mode page
  */
 function redirectToModePage(mode) {
-    const normalizedMode = mode.toLowerCase();
-    console.log('redirectToModePage called with:', { mode, normalizedMode });
-    
-    // Navigation flow based on mode:
-    // - Blind: Direct to Blind.html
-    // - ADHD: Upload.html -> ADHD.html
-    // - Deaf: Upload.html -> Deaf.html
     const modeMap = {
-        'blind': './Blind.html',
-        'deaf': './Upload.html',
-        'adhd': './Upload.html'
+        'blind': '/Html/Blind.html',
+        'deaf': '/Html/Upload.html',
+        'adhd': '/Html/Upload.html'
     };
 
-    // Store the final destination for Upload.html to handle
-    if (normalizedMode === 'adhd' || normalizedMode === 'deaf') {
-        console.log('Storing nextMode:', normalizedMode);
-        sessionStorage.setItem('nextMode', normalizedMode);
-    }
-
-    const redirectPath = modeMap[normalizedMode] || './Upload.html';
-    console.log('Redirecting to:', redirectPath);
+    const redirectPath = modeMap[mode.toLowerCase()] || '/Html/Upload.html';
     window.location.href = redirectPath;
 }
 

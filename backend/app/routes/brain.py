@@ -43,17 +43,17 @@ async def get_explanation(request: ExplanationRequest):
     
     logger.info(f"Explanation request: topic='{request.topic}', mode={mode}")
     
-    # Call LLM service
-    explanation_text = await llm_service.call_gemini_with_memory(
-        user_id=request.user_id,
-        session_id=request.session_id,
-        user_text=f"Explain {request.topic}",
-        mode=mode,
-        language=request.language,
-        task_type="explanation",
+    # Call LLM service (Local Llama 3)
+    explanation_text = await llm_service.generate_explanation(
         topic=request.topic,
-        interest_field=request.interest_field
+        mode=mode,
+        context=request.context  # Pass context ID if needed, but service expects string content currently. 
+                                # If request.context is an ID, we might need to fetch it here or update service.
+                                # For now, assuming basic topic explanation.
     )
+    
+    # Set memory scope before storing
+    memory_service.set_scope(request.user_id, request.session_id)
     
     # Store as resource
     await memory_service.store_resource(
@@ -66,13 +66,12 @@ async def get_explanation(request: ExplanationRequest):
         }
     )
     
-    # Generate TTS if requested and not deaf mode
+    # Generate TTS if requested and not deaf mode (Local MMS-TTS)
     audio_url = None
     if request.tts and mode != "deaf":
-        audio_url = await tts_service.synthesize(
+        audio_url = await tts_service.synthesize_speech(
             text=explanation_text,
-            language=request.language,
-            session_id=request.session_id
+            language_code=request.language
         )
     
     return ExplanationResponse(
@@ -86,7 +85,6 @@ async def get_explanation(request: ExplanationRequest):
 async def get_video_explanation(request: VideoExplanationRequest):
     """
     Generate a mode-specific explanation for video content.
-    Extracts transcript and provides tailored explanation.
     """
     db = get_db()
     
@@ -100,73 +98,51 @@ async def get_video_explanation(request: VideoExplanationRequest):
         raise HTTPException(status_code=404, detail="User not found")
     
     mode = user["mode"]
+    logger.info(f"Video explanation request: url='{request.youtube_url}', mode={mode}")
     
-    logger.info(f"Video explanation request: url={request.youtube_url}, mode={mode}")
-    
-    # Get YouTube transcript
+    # 1. Get transcript
     transcript = await youtube_service.get_transcript(request.youtube_url, request.language)
     
     if not transcript:
-        raise HTTPException(
-            status_code=400, 
-            detail="Could not extract transcript from video. Video may not have captions."
-        )
+        # Fallback if no transcript available
+        logger.warning(f"No transcript found for {request.youtube_url}")
+        transcript = "No transcript available for this video. Please analyze based on the title and metadata."
     
-    # Store transcript as resource
-    await memory_service.store_resource(
-        resource_type="video_transcript",
-        topic=request.focus_topic or "Video content",
-        content=transcript[:1000],  # Store truncated version
-        meta={"youtube_url": request.youtube_url}
-    )
+    # 2. Generate explanation using LLM with transcript as context
+    # We use the focus topic if provided, otherwise ask for a summary
+    topic = request.focus_topic if request.focus_topic else "this video"
     
-    # Generate explanation using LLM
-    # We'll embed the transcript context in the user_text
-    user_prompt = f"Explain this video about {request.focus_topic or 'the content'}. Transcript: {transcript[:3000]}"
-    
-    explanation_text = await llm_service.call_gemini_with_memory(
-        user_id=request.user_id,
-        session_id=request.session_id,
-        user_text=user_prompt,
+    explanation_text = await llm_service.generate_explanation(
+        topic=topic,
         mode=mode,
-        language=request.language,
-        task_type="video_explanation",
-        youtube_url=request.youtube_url,
-        focus_topic=request.focus_topic or "General overview",
-        interest_field=request.interest_field
+        context=f"Video Transcript:\n{transcript[:15000]}" # Limit context size to avoid token limits
     )
     
-    # Store video explanation
+    # 3. Store in memory
+    memory_service.set_scope(request.user_id, request.session_id)
     await memory_service.store_resource(
         resource_type="video_explanation",
-        topic=request.focus_topic or "Video explanation",
+        topic=topic,
         content=explanation_text,
         meta={
             "youtube_url": request.youtube_url,
-            "language": request.language
+            "language": request.language,
+            "interest_field": request.interest_field
         }
     )
     
-    # Extract key points (simple heuristic: look for numbered or bulleted items)
-    key_points = []
-    lines = explanation_text.split('\n')
-    for line in lines:
-        if line.strip().startswith(('•', '-', '1.', '2.', '3.', '4.', '5.')):
-            key_points.append(line.strip())
-    
-    # TTS if requested
+    # 4. Generate TTS if requested
     audio_url = None
     if request.tts and mode != "deaf":
-        audio_url = await tts_service.synthesize(
+        audio_url = await tts_service.synthesize_speech(
             text=explanation_text,
-            language=request.language,
-            session_id=request.session_id
+            language_code=request.language
         )
-    
+        
     return VideoExplanationResponse(
         youtube_url=request.youtube_url,
         explanation=explanation_text,
-        key_points=key_points[:5],  # Top 5
+        key_points=[], # LLM service could be updated to return key points separately
         audio_url=audio_url
     )
 
@@ -174,11 +150,10 @@ async def get_video_explanation(request: VideoExplanationRequest):
 @router.post("/image", response_model=ImageResponse)
 async def get_image_prompt(request: ImageRequest):
     """
-    Generate an image description/prompt AND actual image for visual learning.
-    Uses Vertex AI Imagen to create educational visuals.
+    Generate an image description/prompt.
+    Actual image generation is disabled/stubbed for now.
     """
     db = get_db()
-    # Verify user
     try:
         user = await db.users.find_one({"_id": ObjectId(request.user_id)})
     except:
@@ -191,45 +166,19 @@ async def get_image_prompt(request: ImageRequest):
     
     logger.info(f"Image generation request: topic='{request.topic}', mode={mode}")
     
-    # Generate image prompt using LLM (detailed description for Imagen)
-    image_prompt = await llm_service.call_gemini_with_memory(
-        user_id=request.user_id,
-        session_id=request.session_id,
-        user_text=f"Create a detailed visual description for {request.topic}. {request.description or ''}",
-        mode=mode,
-        language=request.language,
-        task_type="image",
+    # Generate image prompt using LLM
+    image_prompt = await llm_service.generate_image_prompt(
         topic=request.topic,
-        description=request.description or "",
-        interest_field=request.interest_field
+        mode=mode
     )
     
-    # Generate actual image using Imagen
-    from app.services.image_service import image_service
-    
-    image_url = await image_service.generate_educational_image(
-        topic=request.topic,
-        description=image_prompt,
-        mode=mode,
-        interest_field=request.interest_field
-    )
-    
-    # Store as resource
-    await memory_service.store_resource(
-        resource_type="image",
-        topic=request.topic,
-        content=image_prompt,
-        meta={
-            "language": request.language,
-            "description": request.description,
-            "image_url": image_url
-        }
-    )
+    # STUB: Image generation disabled
+    image_url = "/generated_images/placeholder.png" 
     
     return ImageResponse(
         topic=request.topic,
         image_prompt=image_prompt,
-        image_url=image_url  # Now returns actual image URL!
+        image_url=image_url
     )
 
 
@@ -251,25 +200,14 @@ async def generate_quiz(request: QuizRequest):
     
     mode = user["mode"]
     
-    logger.info(f"Quiz generation request: topic='{request.topic}', mode={mode}, num_q={request.num_questions}")
+    logger.info(f"Quiz generation request: topic='{request.topic}', mode={mode}")
     
     # Generate quiz using LLM
-    quiz_text = await llm_service.call_gemini_with_memory(
-        user_id=request.user_id,
-        session_id=request.session_id,
-        user_text=f"Create a quiz on {request.topic}",
-        mode=mode,
-        language=request.language,
-        task_type="quiz",
+    quiz_data = await llm_service.generate_quiz(
         topic=request.topic,
         explanation_text=request.explanation_text,
-        difficulty=request.difficulty,
-        num_questions=request.num_questions,
-        interest_field=request.interest_field
+        num_questions=request.num_questions
     )
-    
-    # Parse quiz JSON
-    quiz_data = await llm_service.parse_quiz_response(quiz_text)
     
     # Convert to Pydantic models
     questions = []
@@ -281,14 +219,13 @@ async def generate_quiz(request: QuizRequest):
             explanation=q.get("explanation", "")
         ))
     
-    # If parsing failed, create a fallback question
+    # Fallback if empty
     if not questions:
-        logger.warning("Quiz parsing failed, creating fallback question")
         questions.append(QuizQuestion(
             question=f"What is the main concept of {request.topic}?",
             options={"A": "Option A", "B": "Option B", "C": "Option C", "D": "Option D"},
             correct_option="A",
-            explanation="This is a placeholder question. Quiz generation may have failed."
+            explanation="This is a placeholder question."
         ))
     
     # Store quiz as resource
@@ -311,10 +248,9 @@ async def generate_quiz(request: QuizRequest):
         for i, q in enumerate(questions, 1):
             spoken_quiz += f"Question {i}: {q.question} "
         
-        audio_url = await tts_service.synthesize(
+        audio_url = await tts_service.synthesize_speech(
             text=spoken_quiz,
-            language=request.language,
-            session_id=request.session_id
+            language_code=request.language
         )
     
     return QuizResponse(

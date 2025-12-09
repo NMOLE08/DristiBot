@@ -98,7 +98,7 @@ loginForm.addEventListener('submit', async (e) => {
             localStorage.setItem('auth_token', data.access_token);
         }
         if (data.user_id) {
-            localStorage.setItem('current_user_id', data.user_id);
+            localStorage.setItem('user_id', data.user_id);
         }
         if (data.mode) {
             localStorage.setItem('user_mode', data.mode);
@@ -122,27 +122,13 @@ loginForm.addEventListener('submit', async (e) => {
  * Redirects to the appropriate mode page
  */
 function redirectToModePage(mode) {
-    const normalizedMode = mode?.toLowerCase();
-    console.log('redirectToModePage called with:', { mode, normalizedMode });
-
-    // Navigation flow based on mode:
-    // - Blind: Direct to Blind.html
-    // - ADHD: Upload.html -> ADHD.html
-    // - Deaf: Upload.html -> Deaf.html
     const modeMap = {
-        'blind': './Blind.html',
-        'deaf': './Upload.html',
-        'adhd': './Upload.html'
+        'blind': '/Html/Blind.html',
+        'deaf': '/Html/Upload.html',
+        'adhd': '/Html/Upload.html'
     };
 
-    // Store the final destination for Upload.html to handle
-    if (normalizedMode === 'adhd' || normalizedMode === 'deaf') {
-        console.log('Storing nextMode:', normalizedMode);
-        sessionStorage.setItem('nextMode', normalizedMode);
-    }
-
-    const redirectPath = modeMap[normalizedMode] || './ADHD.html';
-    console.log('Redirecting to:', redirectPath);
+    const redirectPath = modeMap[mode?.toLowerCase()] || '/Html/Upload.html';
     window.location.href = redirectPath;
 }
 
